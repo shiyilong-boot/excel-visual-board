@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在线表格数据可视化看板</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #f7f8fa; }
+    h1 { font-size: 22px; }
+    .meta { color: #666; font-size: 14px; margin-bottom: 16px; }
+    #chart { width: 100%; height: 480px; background: #fff; border-radius: 8px; padding: 12px; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <h1>在线表格数据可视化看板</h1>
+  <div class="meta">更新时间：<span id="updated">加载中...</span></div>
+  <div id="chart"></div>
+
+  <script>
+    fetch('./data/data.json?t=' + Date.now())
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('updated').textContent = data.updated_at || '-';
+        const rows = data.rows || [];
+        const chart = echarts.init(document.getElementById('chart'));
+        chart.setOption({
+          tooltip: {},
+          xAxis: { type: 'category', data: rows.map(r => r.month || r.name || '') },
+          yAxis: { type: 'value' },
+          series: [{
+            name: '数值',
+            type: 'bar',
+            data: rows.map(r => r.value || 0)
+          }]
+        });
+      })
+      .catch(err => {
+        document.getElementById('updated').textContent = '加载失败：' + err.message;
+      });
+  </script>
+</body>
+</html>
