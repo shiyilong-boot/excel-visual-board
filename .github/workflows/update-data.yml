@@ -2,7 +2,6 @@ name: Update Excel Data and Deploy
 
 on:
   schedule:
-    # 每月1日 UTC 00:00，即北京时间 08:00
     - cron: '0 0 1 * *'
   workflow_dispatch:
 
@@ -39,42 +38,11 @@ jobs:
           cp index.html _site/
           cp data/data.json _site/data/
 
-      - name: Download ECharts for offline HTML
-        run: |
-          curl -sSL https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js -o echarts.min.js
+      - name: Download ECharts
+        run: curl -sSL https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js -o echarts.min.js
 
       - name: Generate offline single-file HTML
-        run: |
-          python - <<'PY'
-          import re
-          from pathlib import Path
-
-          html = Path("index.html").read_text(encoding="utf-8")
-          data_text = Path("data/data.json").read_text(encoding="utf-8").replace("</", "<\\/")
-          echarts_js = Path("echarts.min.js").read_text(encoding="utf-8").replace("</script>", "<\\/script>")
-
-          # 1. 将外部 ECharts CDN 替换为内联脚本
-          echarts_pattern = r'<script\s+src=["\']https?://cdn\.jsdelivr\.net/npm/echarts@5/dist/echarts\.min\.js["\']\s*></script>'
-          html, n_echarts = re.subn(echarts_pattern, f"<script>{echarts_js}</script>", html, count=1)
-          if n_echarts == 0:
-              raise RuntimeError("未找到 ECharts CDN 标签，请检查 index.html")
-
-          # 2. 在 </head> 前注入内联数据
-          inline_data_script = f"<script>window.__INLINE_DATA__ = {data_text};</script>\n"
-          if "</head>" in html:
-              html = html.replace("</head>", inline_data_script + "</head>", 1)
-          else:
-              html = inline_data_script + html
-
-          # 3. 把 fetch('./data/data.json...').then(res => res.json()) 替换为直接读取内联数据
-          fetch_pattern = r"fetch\(['\"]\.\/data\/data\.json\?t=['\"]\s*\+\s*Date\.now\(\)\)\s*\.then\(\s*\w+\s*=>\s*\w+\.json\(\)\s*\)"
-          html, n_fetch = re.subn(fetch_pattern, "Promise.resolve(window.__INLINE_DATA__)", html)
-          if n_fetch == 0:
-              raise RuntimeError("未匹配到 index.html 中的 fetch 逻辑，请检查 index.html 是否被改动")
-
-          Path("_site/offline.html").write_text(html, encoding="utf-8")
-          print("offline.html generated successfully")
-          PY
+        run: python scripts/build_offline.py
 
       - name: Upload offline HTML artifact
         uses: actions/upload-artifact@v4
