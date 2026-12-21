@@ -3,41 +3,348 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>在线表格数据可视化看板</title>
+  <title>策略组台账数据可视化看板</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 24px; background: #f7f8fa; }
-    h1 { font-size: 22px; }
-    .meta { color: #666; font-size: 14px; margin-bottom: 16px; }
-    #chart { width: 100%; height: 480px; background: #fff; border-radius: 8px; padding: 12px; box-sizing: border-box; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; background: #f3f5f9; color: #1f2937; }
+    header { background: #ffffff; padding: 18px 28px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    h1 { margin: 0; font-size: 20px; }
+    .meta { color: #6b7280; font-size: 13px; }
+    nav { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 28px; display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
+    nav button { border: none; background: transparent; padding: 12px 14px; cursor: pointer; font-size: 14px; color: #4b5563; border-bottom: 2px solid transparent; }
+    nav button.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 600; }
+    main { padding: 20px 28px 40px; max-width: 1440px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
+    .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .card h2 { margin: 0 0 10px; font-size: 15px; color: #111827; }
+    .chart { width: 100%; height: 360px; }
+    .chart-tall { height: 480px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .kpi .label { font-size: 12px; color: #6b7280; }
+    .kpi .value { font-size: 22px; font-weight: 700; margin-top: 6px; color: #111827; }
+    .analysis-list { margin: 0; padding-left: 18px; line-height: 1.9; font-size: 14px; }
+    .analysis-card p { margin: 0 0 8px; line-height: 1.7; font-size: 14px; }
   </style>
 </head>
 <body>
-  <h1>在线表格数据可视化看板</h1>
-  <div class="meta">更新时间：<span id="updated">加载中...</span></div>
-  <div id="chart"></div>
+  <header>
+    <div>
+      <h1>策略组台账数据可视化看板</h1>
+      <div class="meta">数据更新时间：<span id="updated">加载中...</span></div>
+    </div>
+  </header>
+
+  <nav id="nav">
+    <button data-tab="overview" class="active">总览</button>
+    <button data-tab="temp">临时台账</button>
+    <button data-tab="cycle">周期台账</button>
+    <button data-tab="hf">高频台账</button>
+    <button data-tab="group">集团需求</button>
+    <button data-tab="analysis">分析摘要</button>
+  </nav>
+
+  <main>
+    <section id="tab-overview" class="section active">
+      <div class="kpis" id="kpi-box"></div>
+      <div class="grid grid-2">
+        <div class="card"><h2>小组综合得分（临时/周期/高频）</h2><div id="chart-group-score" class="chart"></div></div>
+        <div class="card"><h2>个人综合得分 TOP20（堆叠）</h2><div id="chart-person-score" class="chart chart-tall"></div></div>
+        <div class="card"><h2>月度人均得分走势</h2><div id="chart-monthly-trend" class="chart"></div></div>
+        <div class="card"><h2>11月每日需求条数分布</h2><div id="chart-daily-demand" class="chart"></div></div>
+        <div class="card"><h2>47项工作落地执行 TOP10</h2><div id="chart-work47" class="chart"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-temp" class="section">
+      <div class="grid grid-2">
+        <div class="card"><h2>临时小组等级分布</h2><div id="chart-temp-group" class="chart"></div></div>
+        <div class="card"><h2>临时个人等级分布 TOP15</h2><div id="chart-temp-person" class="chart chart-tall"></div></div>
+        <div class="card"><h2>临时工作分布（人员合计 TOP15）</h2><div id="chart-temp-dist" class="chart chart-tall"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-cycle" class="section">
+      <div class="grid grid-2">
+        <div class="card"><h2>周期小组等级分布</h2><div id="chart-cycle-group" class="chart"></div></div>
+        <div class="card"><h2>周期个人等级分布 TOP15</h2><div id="chart-cycle-person" class="chart chart-tall"></div></div>
+        <div class="card"><h2>周期工作分布（人员合计 TOP15）</h2><div id="chart-cycle-dist" class="chart chart-tall"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-hf" class="section">
+      <div class="grid grid-2">
+        <div class="card"><h2>高频小组得分构成</h2><div id="chart-hf-group" class="chart"></div></div>
+        <div class="card"><h2>高频个人得分 TOP15</h2><div id="chart-hf-person" class="chart chart-tall"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-group" class="section">
+      <div class="grid grid-2">
+        <div class="card"><h2>需求来源类型占比</h2><div id="chart-source-type" class="chart"></div></div>
+        <div class="card"><h2>需求方需求量 TOP10</h2><div id="chart-requester" class="chart"></div></div>
+        <div class="card"><h2>需求内容占比</h2><div id="chart-content-ratio" class="chart chart-tall"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-analysis" class="section">
+      <div class="card analysis-card">
+        <h2>自动分析摘要</h2>
+        <div id="analysis-box"></div>
+      </div>
+    </section>
+  </main>
 
   <script>
+    const charts = {};
+    function initChart(id) {
+      if (!charts[id]) charts[id] = echarts.init(document.getElementById(id));
+      return charts[id];
+    }
+    function clearCharts() {
+      Object.values(charts).forEach(c => c.clear());
+    }
+    window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
+
+    document.querySelectorAll('#nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        setTimeout(() => Object.values(charts).forEach(c => c.resize()), 50);
+      });
+    });
+
     fetch('./data/data.json?t=' + Date.now())
       .then(res => res.json())
-      .then(data => {
-        document.getElementById('updated').textContent = data.updated_at || '-';
-        const rows = data.rows || [];
-        const chart = echarts.init(document.getElementById('chart'));
-        chart.setOption({
-          tooltip: {},
-          xAxis: { type: 'category', data: rows.map(r => r.month || r.name || '') },
-          yAxis: { type: 'value' },
-          series: [{
-            name: '数值',
-            type: 'bar',
-            data: rows.map(r => r.value || 0)
-          }]
-        });
-      })
+      .then(data => render(data))
       .catch(err => {
         document.getElementById('updated').textContent = '加载失败：' + err.message;
       });
+
+    function render(data) {
+      document.getElementById('updated').textContent = data.updated_at || '-';
+
+      // 分析摘要
+      const analysisBox = document.getElementById('analysis-box');
+      analysisBox.innerHTML = (data.analysis || []).map(t => `<p>• ${t}</p>`).join('') || '<p>暂无分析文字</p>';
+
+      // KPI
+      const ov = data.overview || {};
+      const totalPerson = (ov.person_scores || []).length;
+      const totalDaily = (ov.daily_demand || []).reduce((s, x) => s + (x.count || 0), 0);
+      const kpiBox = document.getElementById('kpi-box');
+      kpiBox.innerHTML = `
+        <div class="kpi"><div class="label">参与人数</div><div class="value">${totalPerson}</div></div>
+        <div class="kpi"><div class="label">11月每日需求合计</div><div class="value">${totalDaily}</div></div>
+        <div class="kpi"><div class="label">小组数量</div><div class="value">${(ov.group_scores || []).length}</div></div>
+        <div class="kpi"><div class="label">47项工作条目</div><div class="value">${(ov.work_47 || []).length}</div></div>
+      `;
+
+      // 1. 小组综合得分
+      const gs = ov.group_scores || [];
+      initChart('chart-group-score').setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0 },
+        grid: { left: 40, right: 20, top: 40, bottom: 40 },
+        xAxis: { type: 'category', data: gs.map(x => x.name) },
+        yAxis: { type: 'value' },
+        series: [
+          { name: '临时', type: 'bar', data: gs.map(x => x.temp) },
+          { name: '周期', type: 'bar', data: gs.map(x => x.cycle) },
+          { name: '高频', type: 'bar', data: gs.map(x => x.hf) },
+        ]
+      });
+
+      // 2. 个人综合得分 TOP20
+      const ps = [...(ov.person_scores || [])].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 20);
+      initChart('chart-person-score').setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { top: 0 },
+        grid: { left: 80, right: 30, top: 40, bottom: 30 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: ps.map(x => x.name).reverse(), axisLabel: { fontSize: 11 } },
+        series: [
+          { name: '临时', type: 'bar', stack: 'total', data: ps.map(x => x.temp).reverse() },
+          { name: '周期', type: 'bar', stack: 'total', data: ps.map(x => x.cycle).reverse() },
+          { name: '高频', type: 'bar', stack: 'total', data: ps.map(x => x.hf).reverse() },
+        ]
+      });
+
+      // 3. 月度走势
+      const mt = ov.monthly_trend || { abs: {}, norm: {} };
+      const absMonths = Object.keys(mt.abs || {});
+      const normMonths = Object.keys(mt.norm || {});
+      const months = Array.from(new Set([...absMonths, ...normMonths]));
+      initChart('chart-monthly-trend').setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0 },
+        grid: { left: 50, right: 50, top: 40, bottom: 40 },
+        xAxis: { type: 'category', data: months },
+        yAxis: [
+          { type: 'value', name: '绝对得分' },
+          { type: 'value', name: '归一值' },
+        ],
+        series: [
+          { name: '人均绝对得分', type: 'line', smooth: true, data: months.map(m => mt.abs?.[m] ?? null) },
+          { name: '人均绝对归一值', type: 'line', yAxisIndex: 1, smooth: true, data: months.map(m => mt.norm?.[m] ?? null) },
+        ]
+      });
+
+      // 4. 每日需求
+      const dd = ov.daily_demand || [];
+      initChart('chart-daily-demand').setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 40, right: 20, top: 30, bottom: 60 },
+        xAxis: { type: 'category', data: dd.map(x => x.date), axisLabel: { rotate: 45, fontSize: 10 } },
+        yAxis: { type: 'value' },
+        series: [{ name: '条数', type: 'bar', data: dd.map(x => x.count), itemStyle: { color: '#3b82f6' } }]
+      });
+
+      // 5. 47项工作
+      const w47 = [...(ov.work_47 || [])].sort((a, b) => (b.count || 0) - (a.count || 0)).slice(0, 10).reverse();
+      initChart('chart-work47').setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 180, right: 30, top: 20, bottom: 30 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: w47.map(x => x.name), axisLabel: { fontSize: 11 } },
+        series: [{ type: 'bar', data: w47.map(x => x.count), itemStyle: { color: '#10b981' } }]
+      });
+
+      // 临时
+      renderGrade('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C']);
+      renderPersonGrade('chart-temp-person', data.temp?.person_grade, ['S', 'A', 'B', 'C']);
+      renderWorkDist('chart-temp-dist', data.temp?.work_dist, ['个人总和']);
+
+      // 周期
+      renderGrade('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D']);
+      renderPersonGrade('chart-cycle-person', data.cycle?.person_grade, ['S', 'A', 'B', 'C', 'D']);
+      renderWorkDist('chart-cycle-dist', data.cycle?.work_dist, ['个人总和']);
+
+      // 高频
+      const hfg = data.hf?.group_score || [];
+      initChart('chart-hf-group').setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0 },
+        grid: { left: 50, right: 20, top: 40, bottom: 40 },
+        xAxis: { type: 'category', data: hfg.map(x => x.name) },
+        yAxis: { type: 'value' },
+        series: [
+          { name: '标准策略', type: 'bar', stack: 'total', data: hfg.map(x => x.standard) },
+          { name: '个性化5G', type: 'bar', stack: 'total', data: hfg.map(x => x.personalized) },
+          { name: '骚扰处置', type: 'bar', stack: 'total', data: hfg.map(x => x.nuisance) },
+          { name: '恶意软件', type: 'bar', stack: 'total', data: hfg.map(x => x.malware) },
+        ]
+      });
+      const hfp = [...(data.hf?.person_score || [])].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).reverse();
+      initChart('chart-hf-person').setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 80, right: 30, top: 20, bottom: 30 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: hfp.map(x => x.name), axisLabel: { fontSize: 11 } },
+        series: [{ type: 'bar', data: hfp.map(x => x.total), itemStyle: { color: '#6366f1' } }]
+      });
+
+      // 集团
+      const st = data.group?.source_type || [];
+      initChart('chart-source-type').setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+        legend: { bottom: 0 },
+        series: [{
+          type: 'pie',
+          radius: ['40%', '68%'],
+          data: st.map(x => ({ name: x.name, value: x.count }))
+        }]
+      });
+      const rq = [...(data.group?.requester || [])].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 10).reverse();
+      initChart('chart-requester').setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0 },
+        grid: { left: 120, right: 20, top: 40, bottom: 30 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: rq.map(x => x.name), axisLabel: { fontSize: 11 } },
+        series: [
+          { name: '应急', type: 'bar', stack: 'total', data: rq.map(x => x.emergency) },
+          { name: '短信涉诈', type: 'bar', stack: 'total', data: rq.map(x => x.sms_fraud) },
+          { name: '系统测试', type: 'bar', stack: 'total', data: rq.map(x => x.system_test) },
+          { name: '项目管理', type: 'bar', stack: 'total', data: rq.map(x => x.project) },
+          { name: '标准策略', type: 'bar', stack: 'total', data: rq.map(x => x.standard) },
+          { name: '报告', type: 'bar', stack: 'total', data: rq.map(x => x.report) },
+          { name: '账号', type: 'bar', stack: 'total', data: rq.map(x => x.account) },
+          { name: '白名单', type: 'bar', stack: 'total', data: rq.map(x => x.whitelist) },
+        ]
+      });
+      const cr = [...(data.group?.content_ratio || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
+      initChart('chart-content-ratio').setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 160, right: 30, top: 20, bottom: 30 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: cr.map(x => x.name).reverse(), axisLabel: { fontSize: 11 } },
+        series: [{ type: 'bar', data: cr.map(x => x.count).reverse(), itemStyle: { color: '#f59e0b' } }]
+      });
+    }
+
+    function renderGrade(id, list, grades) {
+      const arr = list || [];
+      const colors = ['#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
+      initChart(id).setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0 },
+        grid: { left: 50, right: 20, top: 40, bottom: 40 },
+        xAxis: { type: 'category', data: arr.map(x => x.name) },
+        yAxis: { type: 'value' },
+        series: grades.map((g, i) => ({
+          name: g,
+          type: 'bar',
+          stack: 'total',
+          data: arr.map(x => x[g] || 0),
+          itemStyle: { color: colors[i % colors.length] }
+        }))
+      });
+    }
+
+    function renderPersonGrade(id, list, grades) {
+      const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 15).reverse();
+      const colors = ['#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
+      initChart(id).setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0 },
+        grid: { left: 80, right: 30, top: 40, bottom: 30 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { fontSize: 11 } },
+        series: grades.map((g, i) => ({
+          name: g,
+          type: 'bar',
+          stack: 'total',
+          data: arr.map(x => x[g] || 0),
+          itemStyle: { color: colors[i % colors.length] }
+        }))
+      });
+    }
+
+    function renderWorkDist(id, list, totalFields) {
+      const arr = [...(list || [])].sort((a, b) => (b['个人总和'] || 0) - (a['个人总和'] || 0)).slice(0, 15).reverse();
+      if (!arr.length) return;
+      const keys = Object.keys(arr[0]).filter(k => k !== 'group' && k !== 'member' && k !== '个人总和');
+      initChart(id).setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { top: 0, type: 'scroll' },
+        grid: { left: 80, right: 30, top: 40, bottom: 30 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: arr.map(x => x.member), axisLabel: { fontSize: 11 } },
+        series: keys.map(k => ({
+          name: k,
+          type: 'bar',
+          stack: 'total',
+          data: arr.map(x => x[k] || 0)
+        }))
+      });
+    }
   </script>
 </body>
 </html>
