@@ -318,34 +318,32 @@ def parse_hf(rows):
 def parse_group(rows):
     out = {"source_type": [], "requester": [], "content_ratio": [], "content_type": []}
 
-    # 需求来源类型分析
+    # 1. 需求来源类型分析
     idx = find_row(rows, "需求方类别")
     if idx >= 0:
         for r in rows[idx + 1:]:
-            name = clean_str(r[0])
+            name = clean_str(r[0]) if len(r) > 0 else ""
             if not name:
                 break
             out["source_type"].append({
                 "name": name,
-                "count": to_num(r[1]),
-                "ratio": to_num(r[2]),
-                "requester_count": to_num(r[3]),
-                "main_members": clean_str(r[4]),
-                "summary": clean_str(r[5]),
+                "count": to_num(r[1] if len(r) > 1 else None),
+                "ratio": to_num(r[2] if len(r) > 2 else None),
+                "requester_count": to_num(r[3] if len(r) > 3 else None),
+                "main_members": clean_str(r[4] if len(r) > 4 else ""),
+                "summary": clean_str(r[5] if len(r) > 5 else ""),
             })
 
-    # 11月需求方需求量分析
+    # 2. 11月需求方需求量分析
     idx = -1
     for i, r in enumerate(rows):
-        if "需求方" in " ".join(clean_str(x) for x in r) and "合计" in " ".join(clean_str(x) for x in r):
+        joined = " ".join(clean_str(x) for x in r)
+        if "需求方" in joined and "合计" in joined:
             idx = i
             break
     if idx >= 0:
         for r in rows[idx + 1:]:
             name = clean_str(r[7]) if len(r) > 7 else ""
-            # 该表从第 8 列(G)开始是需求方名字
-            if not name and len(r) > 6:
-                name = clean_str(r[6])
             if not name:
                 break
             out["requester"].append({
@@ -361,36 +359,56 @@ def parse_group(rows):
                 "total": to_num(r[16] if len(r) > 16 else None),
             })
 
-    # 需求内容占比（既定流程名称 / 占比 / 数量）
-    idx = find_row(rows, "既定流程名称")
-    if idx < 0:
-        for i, r in enumerate(rows):
-            if "既定流程" in " ".join(clean_str(x) for x in r):
-                idx = i
-                break
+    # 3. 11月需求内容占比（既定流程名称 / 占比 / 数量）
+    idx = -1
+    for i, r in enumerate(rows):
+        if "既定流程名称" in " ".join(clean_str(x) for x in r):
+            idx = i
+            break
     if idx >= 0:
         for r in rows[idx + 1:]:
-            # 这个表在 P/Q/R 列附近
             vals = [clean_str(x) for x in r]
-            name = vals[18] if len(vals) > 18 else ""
-            ratio = to_num(r[19] if len(r) > 19 else None)
-            cnt = to_num(r[20] if len(r) > 20 else None)
+            name = vals[19] if len(vals) > 19 else ""
+            ratio = to_num(r[20] if len(r) > 20 else None)
+            cnt = to_num(r[21] if len(r) > 21 else None)
+
+            # 容错：如果列位置有微调，从第18列起找第一个非空文本及后续数字
+            if not name:
+                for c in range(18, min(len(vals), 24)):
+                    if vals[c]:
+                        name = vals[c]
+                        nums = [to_num(r[k]) for k in range(c + 1, min(len(r), c + 3))]
+                        nums = [n for n in nums if n is not None]
+                        if len(nums) >= 2:
+                            ratio, cnt = nums[0], nums[1]
+                        break
             if not name:
                 break
             out["content_ratio"].append({"name": name, "ratio": ratio, "count": cnt})
 
-    # 内容类型（号码核查与溯源...）
-    idx = find_row(rows, "内容类型")
+    # 4. 内容类型（号码核查与溯源等，位于右下角）
+    idx = -1
+    for i, r in enumerate(rows):
+        if "内容类型" in " ".join(clean_str(x) for x in r):
+            idx = i
+            break
     if idx >= 0:
         for r in rows[idx + 1:]:
             vals = [clean_str(x) for x in r]
-            name = vals[18] if len(vals) > 18 else ""
-            cnt = to_num(r[19] if len(r) > 19 else None)
-            ratio = to_num(r[20] if len(r) > 20 else None)
-            typical = vals[21] if len(vals) > 21 else ""
+            name = vals[19] if len(vals) > 19 else ""
+            cnt = to_num(r[20] if len(r) > 20 else None)
+            ratio = to_num(r[21] if len(r) > 21 else None)
+            typical = vals[22] if len(vals) > 22 else ""
             if not name:
-                break
-            if name == "合计":
+                for c in range(18, min(len(vals), 24)):
+                    if vals[c]:
+                        name = vals[c]
+                        nums = [to_num(r[k]) for k in range(c + 1, min(len(r), c + 3))]
+                        nums = [n for n in nums if n is not None]
+                        if len(nums) >= 2:
+                            cnt, ratio = nums[0], nums[1]
+                        break
+            if not name or name == "合计":
                 break
             out["content_type"].append({
                 "name": name,
