@@ -72,7 +72,7 @@
           <div class="chart-scroll"><div id="chart-monthly-trend" class="chart"></div></div>
         </div>
         <div class="card">
-          <h2>11月每日需求条数分布</h2>
+          <h2>每日需求条数分布</h2>
           <div class="chart-scroll"><div id="chart-daily-demand" class="chart"></div></div>
         </div>
         <div class="card">
@@ -209,7 +209,7 @@
       const totalDaily = (ov.daily_demand || []).reduce((s, x) => s + (x.count || 0), 0);
       document.getElementById('kpi-box').innerHTML = `
         <div class="kpi"><div class="label">参与人数</div><div class="value">${totalPerson}</div></div>
-        <div class="kpi"><div class="label">11月每日需求合计</div><div class="value">${totalDaily}</div></div>
+        <div class="kpi"><div class="label">每日需求合计</div><div class="value">${totalDaily}</div></div>
         <div class="kpi"><div class="label">小组数量</div><div class="value">${(ov.group_scores || []).length}</div></div>
         <div class="kpi"><div class="label">47项工作条目</div><div class="value">${(ov.work_47 || []).length}</div></div>
       `;
