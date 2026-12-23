@@ -149,17 +149,25 @@ def parse_group_overall(rows):
             idx = i
             break
     if idx >= 0:
-        header_row = rows[idx]
-        biz_cols = [c for c, v in enumerate(header_row) if "业务名称" in clean_str(v)]
-        for r in rows[idx + 1:]:
-            if not any(clean_str(x) for x in r):
-                continue
-            for c in biz_cols:
-                if c + 1 < len(r):
-                    name = clean_str(r[c])
-                    cnt = to_num(r[c + 1])
-                    if name and "业务名称" not in name:
-                        out["work_47"].append({"name": name, "count": cnt if cnt is not None else 0})
+        header_idx = -1
+        for j in range(idx, min(idx + 4, len(rows))):
+            if any("业务名称" in clean_str(x) for x in rows[j]):
+                header_idx = j
+                break
+        if header_idx >= 0:
+            biz_cols = [c for c, v in enumerate(rows[header_idx]) if "业务名称" in clean_str(v)]
+            for r in rows[header_idx + 1:]:
+                if not any(clean_str(x) for x in r):
+                    continue
+                for c in biz_cols:
+                    if c + 1 < len(r):
+                        name = clean_str(r[c])
+                        cnt = to_num(r[c + 1])
+                        if name and "业务名称" not in name:
+                            out["work_47"].append({
+                                "name": name,
+                                "count": cnt if cnt is not None else 0
+                            })
 
     # 5. 需求离散程度（自动识别月份）
     idx = -1
