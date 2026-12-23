@@ -118,29 +118,29 @@ def parse_group_overall(rows):
             if "组员" in " ".join(clean_str(x) for x in rows[j]):
                 header_idx = j
                 break
-        if header_idx >= 0:
-            last_group = ""
-                        for r in rows[header_idx + 1:]:
-                group = clean_str(r[0]) if len(r) > 0 else ""
-                member = clean_str(r[1]) if len(r) > 1 else ""
-                if group and group != "总计":
-                    last_group = group
-                if group == "总计":
-                    break
-                if not member:
-                    continue
-                # 如果遇到全是数字或空行跳过
-                out["mom_table"].append({
-                    "group": last_group,
-                    "member": member,
-                    "temp_score": to_num(r[2] if len(r) > 2 else None),
-                    "temp_mom": to_num(r[3] if len(r) > 3 else None),
-                    "cycle_score": to_num(r[4] if len(r) > 4 else None),
-                    "cycle_mom": to_num(r[5] if len(r) > 5 else None),
-                    "hf_score": to_num(r[6] if len(r) > 6 else None),
-                    "hf_mom": to_num(r[7] if len(r) > 7 else None),
-                    "note": clean_str(r[8] if len(r) > 8 else ""),
-                })
+    if header_idx >= 0:
+        last_group = ""
+        for r in rows[header_idx + 1:]:
+            group = clean_str(r[0]) if len(r) > 0 else ""
+            member = clean_str(r[1]) if len(r) > 1 else ""
+            if group and group != "总计":
+                last_group = group
+            if group == "总计":
+                break
+            if not member:
+                continue
+            # 如果遇到全是数字或空行跳过
+            out["mom_table"].append({
+                "group": last_group,
+                "member": member,
+                "temp_score": to_num(r[2] if len(r) > 2 else None),
+                "temp_mom": to_num(r[3] if len(r) > 3 else None),
+                "cycle_score": to_num(r[4] if len(r) > 4 else None),
+                "cycle_mom": to_num(r[5] if len(r) > 5 else None),
+                "hf_score": to_num(r[6] if len(r) > 6 else None),
+                "hf_mom": to_num(r[7] if len(r) > 7 else None),
+                "note": clean_str(r[8] if len(r) > 8 else ""),
+            })
     # 4. xx项工作落地执行情况（自动识别月份和列位置）
     idx = -1
     for i, r in enumerate(rows):
