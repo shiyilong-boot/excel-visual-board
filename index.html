@@ -34,9 +34,9 @@
     /* 图2对应的8卡片三列布局 */
     .overview-grid {
       display: grid;
-      grid-template-columns: minmax(280px, 1fr) minmax(520px, 1.9fr) minmax(280px, 1fr);
+      grid-template-columns: minmax(300px, 1fr) minmax(520px, 1.9fr) minmax(300px, 1fr);
       gap: 16px;
-      align-items: stretch;
+      align-items: start;
     }
     .col-side, .col-center {
       display: flex;
@@ -49,21 +49,36 @@
       grid-template-columns: 1fr 1fr;
       gap: 16px;
     }
+
     .card-attendance { height: 220px; }
-    .card-work47 { flex: 1; min-height: 540px; }
     .card-group-score { height: 220px; }
     .card-abs { height: 220px; }
-    .card-mom { height: 330px; }
+    .card-mom { height: 360px; }
     .card-dispersion { height: 280px; }
-    .card-person-score { flex: 1; min-height: 560px; }
-    .card-norm { height: 240px; }
+    .card-norm { height: 220px; }
+
+    /* 固定左右长卡片高度，使三列总高对齐（220+656+16 = 892px） */
+    .card-work47 { height: 656px; }
+    .card-person-score { height: 656px; }
+
+    /* 卡片内滚动区：flex:1 + min-height:0 才会在固定高度内滚动 */
+    .card-work47 .chart-scroll,
+    .card-person-score .chart-scroll {
+      flex: 1;
+      min-height: 0;
+      height: calc(100% - 30px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 4px;
+      border-top: 1px solid #f1f5f9;
+    }
 
     .card-attendance .chart { height: 170px; min-height: 170px; }
     .card-group-score .chart,
     .card-abs .chart { height: 170px; min-height: 170px; }
-    .card-mom .chart { height: 280px; min-height: 280px; }
+    .card-mom .chart { height: 310px; min-height: 310px; }
     .card-dispersion .chart { height: 230px; min-height: 230px; }
-    .card-norm .chart { height: 190px; min-height: 190px; }
+    .card-norm .chart { height: 170px; min-height: 170px; }
 
     .analysis-card p { margin: 0 0 8px; line-height: 1.7; font-size: 14px; }
 
@@ -286,9 +301,19 @@
       const w47Chart = setDynamicHeight('chart-work47', w47.length, 24, 40, 520);
       w47Chart.setOption({
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-        grid: { left: 165, right: 55, top: 10, bottom: 20 },
-        xAxis: { type: 'value' },
-        yAxis: { type: 'category', data: w47.map(x => x.name).reverse(), axisLabel: { fontSize: 11 } },
+        grid: { left: 175, right: 70, top: 10, bottom: 25 },
+        xAxis: {
+          type: 'value',
+          axisLabel: {
+            fontSize: 10,
+            formatter: v => v >= 10000 ? (v / 10000).toFixed(1) + '万' : v
+          }
+        },
+        yAxis: {
+          type: 'category',
+          data: w47.map(x => x.name).reverse(),
+          axisLabel: { fontSize: 11 }
+        },
         series: [{
           name: '运行次数工作量',
           type: 'bar',
