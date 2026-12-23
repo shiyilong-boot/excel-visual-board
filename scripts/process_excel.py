@@ -316,7 +316,13 @@ def parse_cycle(rows):
 
 def parse_hf(rows):
     group = []
-    idx = find_row(rows, "高频小组得分")
+    # 兼容“高频小组得分”与“高频工作小组得分”
+    idx = -1
+    for i, r in enumerate(rows):
+        joined = " ".join(clean_str(x) for x in r)
+        if "高频" in joined and "小组得分" in joined:
+            idx = i
+            break
     if idx >= 0:
         header_idx = find_row(rows[idx:], "小组名称")
         if header_idx >= 0:
@@ -339,7 +345,13 @@ def parse_hf(rows):
                 })
 
     person = []
-    idx = find_row(rows, "高频个人得分")
+    # 兼容“高频个人得分”与“高频工作个人得分”
+    idx = -1
+    for i, r in enumerate(rows):
+        joined = " ".join(clean_str(x) for x in r)
+        if "高频" in joined and "个人得分" in joined:
+            idx = i
+            break
     if idx >= 0:
         header_idx = find_row(rows[idx:], "组员")
         if header_idx >= 0:
