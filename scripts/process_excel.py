@@ -102,8 +102,15 @@ def parse_group_overall(rows):
                 "total": total,
             })
 
-    # 3. 11月/10月环比 子表
-    idx = find_any_row(rows, ["11月/10月环比", "11月/10月"])
+        # 3. 环比子表（自动适应任意月份/上月）
+    idx = -1
+    for i, r in enumerate(rows):
+        joined = " ".join(clean_str(x) for x in r)
+        if "环比" in joined and "组员" in " ".join(clean_str(x) for x in rows[i + 1] if i + 1 < len(rows)):
+            idx = i
+            break
+    if idx < 0:
+        idx = find_row(rows, "环比")
     if idx >= 0:
         # 找“小组名称 / 组员”表头
         header_idx = -1
@@ -113,55 +120,58 @@ def parse_group_overall(rows):
                 break
         if header_idx >= 0:
             last_group = ""
-            for r in rows[header_idx + 3:]:  # 跳过第二行子表头(需求分值/环比...)
-                group = clean_str(r[0])
-                member = clean_str(r[1])
+                        for r in rows[header_idx + 1:]:
+                group = clean_str(r[0]) if len(r) > 0 else ""
+                member = clean_str(r[1]) if len(r) > 1 else ""
                 if group and group != "总计":
                     last_group = group
-                if group == "总计" or (not member and not group):
-                    if group == "总计":
-                        break
-                    if not member:
-                        continue
+                if group == "总计":
+                    break
                 if not member:
                     continue
+                # 如果遇到全是数字或空行跳过
                 out["mom_table"].append({
                     "group": last_group,
                     "member": member,
-                    "temp_score": to_num(r[2]),
-                    "temp_mom": to_num(r[3]),
-                    "cycle_score": to_num(r[4]),
-                    "cycle_mom": to_num(r[5]),
-                    "hf_score": to_num(r[6]),
-                    "hf_mom": to_num(r[7]),
-                    "note": clean_str(r[8]),
+                    "temp_score": to_num(r[2] if len(r) > 2 else None),
+                    "temp_mom": to_num(r[3] if len(r) > 3 else None),
+                    "cycle_score": to_num(r[4] if len(r) > 4 else None),
+                    "cycle_mom": to_num(r[5] if len(r) > 5 else None),
+                    "hf_score": to_num(r[6] if len(r) > 6 else None),
+                    "hf_mom": to_num(r[7] if len(r) > 7 else None),
+                    "note": clean_str(r[8] if len(r) > 8 else ""),
                 })
+    # 4. xx项工作落地执行情况（自动识别月份和列位置）
+    idx = -1
+    for i, r in enumerate(rows):
+        joined = " ".join(clean_str(x) for x in r)
+        if ("项工作" in joined and "落地执行" in joined) or "落地执行情况" in joined:
+            idx = i
+            break
+    if idx >= 0:
+        header_row = rows[idx]
+        biz_cols = [c for c, v in enumerate(header_row) if "业务名称" in clean_str(v)]
+        for r in rows[idx + 1:]:
+            if not any(clean_str(x) for x in r):
+                continue
+            for c in biz_cols:
+                if c + 1 < len(r):
+                    name = clean_str(r[c])
+                    cnt = to_num(r[c + 1])
+                    if name and "业务名称" not in name:
+                        out["work_47"].append({"name": name, "count": cnt if cnt is not None else 0})
 
-    # 4. 11月47项工作落地执行情况（右侧列 K-N）
-    idx = find_row(rows, "11月47项工作落地执行情况")
-    if idx < 0:
-        for i, r in enumerate(rows):
-            joined = " ".join(clean_str(x) for x in r)
-            if "47项工作" in joined:
-                idx = i
-                break
+    # 5. 需求离散程度（自动识别月份）
+    idx = -1
+    for i, r in enumerate(rows):
+        joined = " ".join(clean_str(x) for x in r)
+        if "离散程度" in joined:
+            idx = i
+            break
     if idx >= 0:
         for r in rows[idx + 2:]:
-            for start_col in (10, 11):  # K/L 或 M/N 附近
-                if len(r) > start_col + 1:
-                    name = clean_str(r[start_col])
-                    cnt = to_num(r[start_col + 1])
-                    if name and cnt is not None and "业务名称" not in name:
-                        out["work_47"].append({"name": name, "count": cnt})
-                    elif name and clean_str(r[start_col + 1]) == "/":
-                        out["work_47"].append({"name": name, "count": 0})
-
-    # 5. 11月需求离散程度
-    idx = find_row(rows, "11月需求的离散程度")
-    if idx >= 0:
-        for r in rows[idx + 2:]:
-            d = clean_str(r[0])
-            cnt = to_num(r[1])
+            d = clean_str(r[0]) if len(r) > 0 else ""
+            cnt = to_num(r[1] if len(r) > 1 else None)
             if not d or cnt is None:
                 break
             d_str = d[:10] if len(d) >= 10 else d
