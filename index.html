@@ -330,6 +330,57 @@
       return String(Number(n.toFixed(2)));
     }
 
+    // 统一提示框配置：挂载到 body、不裁剪、自动翻转并限制在当前浏览器可视区内
+    function makeTooltip(trigger = 'axis', formatter) {
+      const cfg = {
+        trigger,
+        appendToBody: true,
+        confine: false,
+        transitionDuration: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.96)',
+        borderColor: '#475569',
+        borderWidth: 1,
+        padding: [8, 10],
+        textStyle: { color: '#e2e8f0', fontSize: 12 },
+        extraCssText:
+          'z-index: 99999; max-width: 360px; max-height: 70vh; overflow-y: auto; ' +
+          'white-space: normal; word-break: break-word; pointer-events: none; ' +
+          'box-shadow: 0 8px 24px rgba(0,0,0,0.45); border-radius: 6px;',
+        position: function (point, params, dom) {
+          const pad = 10;
+          const w = (dom && dom.offsetWidth) || 240;
+          const h = (dom && dom.offsetHeight) || 100;
+          const scrollX = window.scrollX || document.documentElement.scrollLeft || 0;
+          const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
+          const minX = scrollX + pad;
+          const maxX = scrollX + Math.max(window.innerWidth, 320) - w - pad;
+          const minY = scrollY + pad;
+          const maxY = scrollY + Math.max(window.innerHeight, 240) - h - pad;
+
+          let x = point[0] + 16;
+          let y = point[1] - h / 2;
+
+          // 靠右边缘翻转到鼠标左侧
+          if (x > maxX) x = point[0] - w - 16;
+          // 靠底部/顶部自动翻转
+          if (y > maxY) y = point[1] - h - 16;
+          if (y < minY) y = point[1] + 16;
+
+          // 最后再夹紧在可视窗口内
+          x = Math.max(minX, Math.min(x, maxX));
+          y = Math.max(minY, Math.min(y, maxY));
+          return [x, y];
+        }
+      };
+      if (trigger === 'axis') {
+        cfg.axisPointer = { type: 'shadow' };
+      }
+      if (formatter !== undefined) {
+        cfg.formatter = formatter;
+      }
+      return cfg;
+    }
+
     function initChart(id) {
       const el = document.getElementById(id);
       if (!el) return null;
@@ -374,13 +425,10 @@
       const attTotal = attAll.find(x => x.name === '合计');
       initChart('chart-attendance').setOption({
         backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'item',
-          formatter: p => {
-            const row = attPie[p.dataIndex] || {};
-            return `${p.name}<br/>累计天数：${fmtNum(row.days)}天<br/>人数：${fmtNum(row.people)}人`;
-          }
-        },
+        tooltip: makeTooltip('item', p => {
+          const row = attPie[p.dataIndex] || {};
+          return `${p.name}<br/>累计天数：${fmtNum(row.days)}天<br/>人数：${fmtNum(row.people)}人`;
+        }),
         legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11, color: '#cbd5e1' } },
         title: attTotal ? {
           text: `${fmtNum(attTotal.days)}天`,
@@ -404,7 +452,7 @@
       const w47Chart = setDynamicHeight('chart-work47', w47.length, 23, 36, 480);
       w47Chart.setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: makeTooltip('axis'),
         grid: { left: 175, right: 70, top: 8, bottom: 22 },
         xAxis: {
           type: 'value',
@@ -433,7 +481,7 @@
       const gs = ov.group_scores || [];
       initChart('chart-group-score').setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: makeTooltip('axis'),
         legend: { top: 0, itemWidth: 12, itemHeight: 10, textStyle: { fontSize: 11, color: '#cbd5e1' } },
         grid: { left: 35, right: 10, top: 34, bottom: 26 },
         xAxis: { type: 'category', data: gs.map(x => x.name), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
@@ -462,7 +510,7 @@
       const absMonths = Object.keys(absObj);
       initChart('chart-abs').setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis' },
+        tooltip: makeTooltip('axis'),
         grid: { left: 42, right: 18, top: 24, bottom: 24 },
         xAxis: { type: 'category', data: absMonths, axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
@@ -481,18 +529,14 @@
       const mom = ov.mom_table || [];
       initChart('chart-mom').setOption({
         backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          formatter: params => {
-            if (!params.length) return '';
-            const idx = params[0].dataIndex;
-            const row = mom[idx] || {};
-            const grp = row.group ? `（${row.group}）` : '';
-            const lines = params.map(p => `${p.marker}${p.seriesName}：${p.value}%`).join('<br/>');
-            return `${row.member}${grp}<br/>${lines}`;
-          }
-        },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = mom[idx] || {};
+          const grp = row.group ? `（${row.group}）` : '';
+          const lines = params.map(p => `${p.marker}${p.seriesName}：${p.value}%`).join('<br/>');
+          return `${row.member}${grp}<br/>${lines}`;
+        }),
         legend: { top: 0, textStyle: { fontSize: 11, color: '#cbd5e1' } },
         grid: { left: 48, right: 18, top: 32, bottom: 48 },
         xAxis: {
@@ -538,7 +582,7 @@
       const dd = ov.daily_demand || [];
       initChart('chart-daily-demand').setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis' },
+        tooltip: makeTooltip('axis'),
         grid: { left: 38, right: 14, top: 24, bottom: 50 },
         xAxis: {
           type: 'category',
@@ -560,17 +604,13 @@
       const psChart = setDynamicHeight('chart-person-score', ps.length, 28, 55, 480);
       psChart.setOption({
         backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          formatter: params => {
-            if (!params.length) return '';
-            const idx = params[0].dataIndex;
-            const row = ps[ps.length - 1 - idx] || {};
-            const lines = params.map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`).join('<br/>');
-            return `${row.name || ''}（总分 ${fmtNum(row.total)}）<br/>${lines}`;
-          }
-        },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = ps[ps.length - 1 - idx] || {};
+          const lines = params.map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`).join('<br/>');
+          return `${row.name || ''}（总分 ${fmtNum(row.total)}）<br/>${lines}`;
+        }),
         legend: { top: 0, textStyle: { fontSize: 11, color: '#cbd5e1' } },
         grid: { left: 76, right: 48, top: 28, bottom: 8 },
         xAxis: {
@@ -620,7 +660,7 @@
       const normMonths = Object.keys(normObj);
       initChart('chart-norm').setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis' },
+        tooltip: makeTooltip('axis'),
         grid: { left: 42, right: 18, top: 26, bottom: 24 },
         xAxis: { type: 'category', data: normMonths, axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
@@ -651,7 +691,7 @@
       const st = data.group?.source_type || [];
       initChart('chart-source-type').setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+        tooltip: makeTooltip('item', '{b}: {c} ({d}%)'),
         legend: { bottom: 0, textStyle: { color: '#cbd5e1' } },
         series: [{
           type: 'pie', radius: ['38%', '65%'],
@@ -664,7 +704,7 @@
       const rqChart = setDynamicHeight('chart-requester', rq.length, 28, 76, 340);
       rqChart.setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: makeTooltip('axis'),
         legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1' } },
         grid: { left: 130, right: 50, top: 42, bottom: 18 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
@@ -694,7 +734,7 @@
       const crChart = setDynamicHeight('chart-content-ratio', cr.length, 26, 76, 340);
       crChart.setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: makeTooltip('axis'),
         grid: { left: 175, right: 55, top: 18, bottom: 18 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: cr.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
@@ -714,7 +754,7 @@
       const isFive = grades.length > 4;
       initChart(id).setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: makeTooltip('axis'),
         legend: { top: 0, itemWidth: 11, itemHeight: 9, textStyle: { color: '#cbd5e1', fontSize: 10 } },
         grid: { left: 34, right: 10, top: 34, bottom: 22 },
         xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0 } },
@@ -745,17 +785,13 @@
       const chart = setDynamicHeight(id, arr.length, 26, 70, 360);
       chart.setOption({
         backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          formatter: params => {
-            if (!params.length) return '';
-            const idx = params[0].dataIndex;
-            const row = arr[arr.length - 1 - idx] || {};
-            const lines = params.map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`).join('<br/>');
-            return `${row.name || ''}（总和 ${fmtNum(row.total)}）<br/>${lines}`;
-          }
-        },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = arr[arr.length - 1 - idx] || {};
+          const lines = params.map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`).join('<br/>');
+          return `${row.name || ''}（总和 ${fmtNum(row.total)}）<br/>${lines}`;
+        }),
         legend: { top: 0, textStyle: { color: '#cbd5e1', fontSize: 10 } },
         grid: { left: 68, right: 48, top: 30, bottom: 10 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
@@ -789,20 +825,16 @@
       const chart = setDynamicHeight(id, arr.length, 24, 80, 360);
       chart.setOption({
         backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          formatter: params => {
-            if (!params.length) return '';
-            const idx = params[0].dataIndex;
-            const row = arr[arr.length - 1 - idx] || {};
-            const lines = params
-              .filter(it => it.value)
-              .map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`)
-              .join('<br/>');
-            return `${row.member || ''}（合计 ${fmtNum(row[totalKey])}）<br/>${lines}`;
-          }
-        },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = arr[arr.length - 1 - idx] || {};
+          const lines = params
+            .filter(it => it.value)
+            .map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`)
+            .join('<br/>');
+          return `${row.member || ''}（合计 ${fmtNum(row[totalKey])}）<br/>${lines}`;
+        }),
         legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 } },
         grid: { left: 68, right: 48, top: 34, bottom: 10 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
@@ -832,7 +864,7 @@
       const arr = list || [];
       initChart(id).setOption({
         backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: makeTooltip('axis'),
         legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 } },
         grid: { left: 40, right: 10, top: 38, bottom: 22 },
         xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0 } },
@@ -872,17 +904,16 @@
       const chart = setDynamicHeight(id, arr.length, 26, 70, 360);
       chart.setOption({
         backgroundColor: 'transparent',
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          formatter: params => {
-            if (!params.length) return '';
-            const idx = params[0].dataIndex;
-            const row = arr[arr.length - 1 - idx] || {};
-            const lines = params.map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`).join('<br/>');
-            return `${row.name || ''}（总分 ${fmtNum(row.total)}）<br/>${lines}`;
-          }
-        },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = arr[arr.length - 1 - idx] || {};
+          const lines = params
+            .filter(it => it.value)
+            .map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`)
+            .join('<br/>');
+          return `${row.name || ''}（总分 ${fmtNum(row.total)}）<br/>${lines}`;
+        }),
         legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 } },
         grid: { left: 74, right: 54, top: 30, bottom: 10 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
