@@ -82,7 +82,6 @@
     .chart-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
     .chart-scroll::-webkit-scrollbar-track { background: #0f172a; }
 
-    /* 总览三列网格 */
     .overview-grid {
       display: grid;
       grid-template-columns: minmax(300px, 1fr) minmax(520px, 1.9fr) minmax(300px, 1fr);
@@ -120,7 +119,6 @@
     .card-dispersion .chart { height: 210px; min-height: 210px; }
     .card-norm .chart { height: 160px; min-height: 160px; }
 
-    /* 分类台账看板：严格三行固定高度，不撑开页面 */
     .ledger-row {
       display: grid;
       grid-template-columns: minmax(240px, 1.1fr) minmax(420px, 2.1fr) minmax(320px, 1.5fr);
@@ -196,7 +194,6 @@
   </nav>
 
   <main>
-    <!-- 总览 -->
     <section id="tab-overview" class="section active">
       <div class="overview-grid">
         <div class="col-side">
@@ -250,9 +247,7 @@
       </div>
     </section>
 
-    <!-- 分类台账看板（临时/周期/高频三行） -->
     <section id="tab-ledger" class="section">
-      <!-- 第1行：临时 -->
       <div class="ledger-row row-temp">
         <div class="card">
           <h2>临时工作小组 S/A/B/C 等级分布及得分情况分析图表</h2>
@@ -274,7 +269,6 @@
         </div>
       </div>
 
-      <!-- 第2行：周期 -->
       <div class="ledger-row row-cycle">
         <div class="card">
           <h2>周期工作小组 S/A/B/C/D 等级分布及得分情况分析图表</h2>
@@ -296,7 +290,6 @@
         </div>
       </div>
 
-      <!-- 第3行：高频 -->
       <div class="ledger-row row-hf">
         <div class="card">
           <h2>高频工作小组得分图表</h2>
@@ -313,7 +306,6 @@
       </div>
     </section>
 
-    <!-- 集团需求 -->
     <section id="tab-group" class="section">
       <div class="grid grid-2">
         <div class="card"><h2>需求来源类型占比</h2><div class="chart-scroll"><div id="chart-source-type" class="chart" style="height:360px;"></div></div></div>
@@ -333,7 +325,6 @@
       return String(Number(n.toFixed(2)));
     }
 
-    // 原生 appendToBody 自动处理视口边缘翻转与滚动条容器偏移，不再手写坐标系
     function makeTooltip(trigger = 'axis', formatter) {
       const cfg = {
         trigger,
@@ -727,7 +718,6 @@
       });
     }
 
-    // 竖向分组柱状图：数值标在柱顶
     function renderGroupGradeGrouped(id, list, grades) {
       const arr = list || [];
       const colors = ['#818cf8', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
@@ -758,7 +748,6 @@
       });
     }
 
-    // 横向堆叠：内部不嵌数字，右侧显示总分
     function renderPersonGradeStackTotal(id, list, grades) {
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const colors = ['#818cf8', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
@@ -797,7 +786,6 @@
       });
     }
 
-    // 工作分布横向堆叠：内部不嵌数字，右侧显示总和
     function renderWorkDistStackTotal(id, list, totalKey = '个人总和') {
       const arr = [...(list || [])].sort((a, b) => (b[totalKey] || 0) - (a[totalKey] || 0));
       if (!arr.length) return;
@@ -839,9 +827,13 @@
       });
     }
 
-    // 高频小组得分：分组柱状图，柱顶标数字
+    // 高频小组得分：动态读取 scores 中所有得分列（包括新增的“测试得分”）
     function renderHfGroupGrouped(id, list) {
       const arr = list || [];
+      const scoreKeys = Array.from(new Set(
+        arr.flatMap(x => Object.keys(x.scores || {}))
+      ));
+      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#ec4899', '#84cc16'];
       initChart(id).setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
@@ -849,75 +841,78 @@
         grid: { left: 40, right: 10, top: 38, bottom: 22 },
         xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
-        series: [
-          {
-            name: '标准策略', type: 'bar', barMaxWidth: 9,
-            data: arr.map(x => x.standard),
-            itemStyle: { color: '#3b82f6' },
-            label: { show: true, position: 'top', fontSize: 7, color: '#e2e8f0', rotate: 45, formatter: p => p.value ? fmtNum(p.value) : '' }
-          },
-          {
-            name: '个性化5G', type: 'bar', barMaxWidth: 9,
-            data: arr.map(x => x.personalized),
-            itemStyle: { color: '#10b981' },
-            label: { show: true, position: 'top', fontSize: 7, color: '#e2e8f0', rotate: 45, formatter: p => p.value ? fmtNum(p.value) : '' }
-          },
-          {
-            name: '骚扰处置', type: 'bar', barMaxWidth: 9,
-            data: arr.map(x => x.nuisance),
-            itemStyle: { color: '#f59e0b' },
-            label: { show: true, position: 'top', fontSize: 7, color: '#e2e8f0', rotate: 45, formatter: p => p.value ? fmtNum(p.value) : '' }
-          },
-          {
-            name: '恶意软件', type: 'bar', barMaxWidth: 9,
-            data: arr.map(x => x.malware),
-            itemStyle: { color: '#ef4444' },
-            label: { show: true, position: 'top', fontSize: 7, color: '#e2e8f0', rotate: 45, formatter: p => p.value ? fmtNum(p.value) : '' }
+        series: scoreKeys.map((k, i) => ({
+          name: k,
+          type: 'bar',
+          barMaxWidth: 10,
+          data: arr.map(x => (x.scores && x.scores[k]) || 0),
+          itemStyle: { color: colors[i % colors.length] },
+          label: {
+            show: true,
+            position: 'top',
+            fontSize: 7,
+            color: '#e2e8f0',
+            rotate: 45,
+            formatter: p => p.value ? fmtNum(p.value) : ''
           }
-        ]
+        }))
       });
     }
 
-    // 高频个人得分：横向堆叠，内部不嵌数字，右侧显示总分
+    // 高频个人得分：动态堆叠所有得分列，右端显示个人得分总分
     function renderHfPersonStackTotal(id, list) {
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
+      const scoreKeys = Array.from(new Set(
+        arr.flatMap(x => Object.keys(x.scores || {}))
+      ));
+      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#ec4899', '#84cc16'];
       const chart = setDynamicHeight(id, arr.length, 26, 70, 360);
+      const series = scoreKeys.map((k, i) => ({
+        name: k,
+        type: 'bar',
+        stack: 'total',
+        data: arr.map(x => (x.scores && x.scores[k]) || 0).reverse(),
+        itemStyle: { color: colors[i % colors.length] },
+        label: { show: false }
+      }));
+      // 透明辅助系列，在堆叠条最右侧固定显示总分
+      series.push({
+        name: '__total_label__',
+        type: 'bar',
+        stack: 'total',
+        data: arr.map(() => 0),
+        itemStyle: { color: 'transparent' },
+        silent: true,
+        tooltip: { show: false },
+        label: {
+          show: true,
+          position: 'right',
+          color: '#f87171',
+          fontWeight: 'bold',
+          fontSize: 11,
+          formatter: p => {
+            const row = arr[arr.length - 1 - p.dataIndex];
+            return row ? fmtNum(row.total) : '';
+          }
+        }
+      });
+
       chart.setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis', params => {
           if (!params.length) return '';
           const idx = params[0].dataIndex;
           const row = arr[arr.length - 1 - idx] || {};
-          const lines = params
-            .filter(it => it.value)
-            .map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`)
+          const lines = scoreKeys
+            .map((k, i) => `${params[i]?.marker || ''}${k}: ${fmtNum((row.scores || {})[k] || 0)}`)
             .join('<br/>');
           return `${row.name || ''}（总分 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
-        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 } },
+        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 }, data: scoreKeys },
         grid: { left: 74, right: 54, top: 30, bottom: 10 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: arr.map(x => x.name).reverse(), axisLabel: { fontSize: 10, color: '#cbd5e1' } },
-        series: [
-          { name: '标准策略', type: 'bar', stack: 'total', data: arr.map(x => x.standard).reverse(), itemStyle: { color: '#3b82f6' }, label: { show: false } },
-          { name: '个性化5G', type: 'bar', stack: 'total', data: arr.map(x => x.personalized).reverse(), itemStyle: { color: '#10b981' }, label: { show: false } },
-          { name: '骚扰处置', type: 'bar', stack: 'total', data: arr.map(x => x.nuisance).reverse(), itemStyle: { color: '#f59e0b' }, label: { show: false } },
-          {
-            name: '恶意软件', type: 'bar', stack: 'total', data: arr.map(x => x.malware).reverse(),
-            itemStyle: { color: '#ef4444' },
-            label: {
-              show: true,
-              position: 'right',
-              color: '#f87171',
-              fontWeight: 'bold',
-              fontSize: 11,
-              formatter: p => {
-                const row = arr[arr.length - 1 - p.dataIndex];
-                return row ? fmtNum(row.total) : '';
-              }
-            }
-          }
-        ]
+        series
       });
     }
   </script>
