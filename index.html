@@ -12,6 +12,7 @@
       font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
       background: #0f172a;
       color: #e2e8f0;
+      overflow-x: hidden;
     }
     header {
       background: #1e293b;
@@ -65,11 +66,14 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
+      min-height: 0;
       overflow: hidden;
     }
-    .card h2 { margin: 0 0 6px; font-size: 14px; color: #f1f5f9; }
+    .card h2 { margin: 0 0 6px; font-size: 14px; color: #f1f5f9; flex-shrink: 0; }
     .chart { width: 100%; height: 100%; min-height: 140px; }
     .chart-scroll {
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
       padding-right: 4px;
@@ -107,12 +111,6 @@
 
     .card-work47 .chart-scroll,
     .card-person-score .chart-scroll {
-      flex: 1;
-      min-height: 0;
-      height: calc(100% - 26px);
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding-right: 4px;
       border-top: 1px solid #334155;
     }
     .card-attendance .chart { height: 160px; min-height: 160px; }
@@ -122,14 +120,17 @@
     .card-dispersion .chart { height: 210px; min-height: 210px; }
     .card-norm .chart { height: 160px; min-height: 160px; }
 
-    /* 分类台账看板：高度减半，紧凑三列布局 */
+    /* 分类台账看板：严格三行固定高度，不撑开页面 */
     .ledger-row {
       display: grid;
       grid-template-columns: minmax(240px, 1.1fr) minmax(420px, 2.1fr) minmax(320px, 1.5fr);
+      grid-template-rows: minmax(0, 1fr);
       gap: 12px;
       margin-bottom: 12px;
       align-items: stretch;
+      overflow: hidden;
     }
+    .ledger-row:last-child { margin-bottom: 0; }
     .ledger-row.row-temp,
     .ledger-row.row-cycle { height: 330px; }
     .ledger-row.row-hf { height: 290px; }
@@ -137,6 +138,7 @@
     .ledger-row .card {
       height: 100%;
       padding: 10px 12px;
+      overflow: hidden;
     }
     .ledger-row .card h2 {
       font-size: 13px;
@@ -155,6 +157,7 @@
       flex: 1;
       min-height: 0;
       display: flex;
+      overflow: hidden;
     }
     .ledger-row .card-flex-chart .chart {
       flex: 1;
@@ -203,7 +206,7 @@
           </div>
           <div class="card card-work47">
             <h2>47项工作落地执行情况</h2>
-            <div class="chart-scroll" style="flex:1;">
+            <div class="chart-scroll">
               <div id="chart-work47" class="chart"></div>
             </div>
           </div>
@@ -235,7 +238,7 @@
         <div class="col-side">
           <div class="card card-person-score">
             <h2>个人综合得分图表</h2>
-            <div class="chart-scroll" style="flex:1;">
+            <div class="chart-scroll">
               <div id="chart-person-score" class="chart"></div>
             </div>
           </div>
@@ -330,12 +333,11 @@
       return String(Number(n.toFixed(2)));
     }
 
-    // 统一提示框配置：挂载到 body、不裁剪、自动翻转并限制在当前浏览器可视区内
+    // 原生 appendToBody 自动处理视口边缘翻转与滚动条容器偏移，不再手写坐标系
     function makeTooltip(trigger = 'axis', formatter) {
       const cfg = {
         trigger,
         appendToBody: true,
-        confine: false,
         transitionDuration: 0,
         backgroundColor: 'rgba(15, 23, 42, 0.96)',
         borderColor: '#475569',
@@ -343,34 +345,9 @@
         padding: [8, 10],
         textStyle: { color: '#e2e8f0', fontSize: 12 },
         extraCssText:
-          'z-index: 99999; max-width: 360px; max-height: 70vh; overflow-y: auto; ' +
+          'z-index: 99999; max-width: 360px; max-height: 65vh; overflow-y: auto; ' +
           'white-space: normal; word-break: break-word; pointer-events: none; ' +
-          'box-shadow: 0 8px 24px rgba(0,0,0,0.45); border-radius: 6px;',
-        position: function (point, params, dom) {
-          const pad = 10;
-          const w = (dom && dom.offsetWidth) || 240;
-          const h = (dom && dom.offsetHeight) || 100;
-          const scrollX = window.scrollX || document.documentElement.scrollLeft || 0;
-          const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
-          const minX = scrollX + pad;
-          const maxX = scrollX + Math.max(window.innerWidth, 320) - w - pad;
-          const minY = scrollY + pad;
-          const maxY = scrollY + Math.max(window.innerHeight, 240) - h - pad;
-
-          let x = point[0] + 16;
-          let y = point[1] - h / 2;
-
-          // 靠右边缘翻转到鼠标左侧
-          if (x > maxX) x = point[0] - w - 16;
-          // 靠底部/顶部自动翻转
-          if (y > maxY) y = point[1] - h - 16;
-          if (y < minY) y = point[1] + 16;
-
-          // 最后再夹紧在可视窗口内
-          x = Math.max(minX, Math.min(x, maxX));
-          y = Math.max(minY, Math.min(y, maxY));
-          return [x, y];
-        }
+          'box-shadow: 0 8px 24px rgba(0,0,0,0.45); border-radius: 6px;'
       };
       if (trigger === 'axis') {
         cfg.axisPointer = { type: 'shadow' };
@@ -399,6 +376,9 @@
 
     document.querySelectorAll('#nav button').forEach(btn => {
       btn.addEventListener('click', () => {
+        Object.values(charts).forEach(c => {
+          try { c.dispatchAction({ type: 'hideTip' }); } catch (e) {}
+        });
         document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
         btn.classList.add('active');
