@@ -50,6 +50,16 @@ def find_any_row(rows, keywords):
     return -1
 
 
+def find_col(header, keywords, exclude=()):
+    for idx, val in enumerate(header):
+        s = clean_str(val)
+        if not s:
+            continue
+        if any(k in s for k in keywords) and not any(ex in s for ex in exclude):
+            return idx
+    return -1
+
+
 def parse_sheet_rows(xls, sheet_name):
     df = pd.read_excel(SAMPLE_EXCEL, sheet_name=sheet_name, header=None)
     return df.fillna("").astype(object).values.tolist()
@@ -72,39 +82,54 @@ def parse_group_overall(rows):
         header_idx = find_row(rows[idx:], "小组名称")
         if header_idx >= 0:
             header_idx += idx
+            header = rows[header_idx]
+            c_name = find_col(header, ["小组名称"]) or 0
+            c_temp = find_col(header, ["临时"])
+            c_cycle = find_col(header, ["周期"])
+            c_hf = find_col(header, ["高频"])
             for r in rows[header_idx + 1:]:
-                name = clean_str(r[0]) if len(r) > 0 else ""
+                name = clean_str(r[c_name]) if len(r) > c_name else ""
                 if not name or name == "个人综合得分":
                     break
-                if to_num(r[1] if len(r) > 1 else None) is None and to_num(r[2] if len(r) > 2 else None) is None:
+                if to_num(r[c_temp] if c_temp >= 0 and len(r) > c_temp else None) is None and \
+                   to_num(r[c_cycle] if c_cycle >= 0 and len(r) > c_cycle else None) is None:
                     continue
                 out["group_scores"].append({
                     "name": name,
-                    "temp": to_num(r[1] if len(r) > 1 else None),
-                    "cycle": to_num(r[2] if len(r) > 2 else None),
-                    "hf": to_num(r[3] if len(r) > 3 else None),
+                    "temp": to_num(r[c_temp] if c_temp >= 0 and len(r) > c_temp else None),
+                    "cycle": to_num(r[c_cycle] if c_cycle >= 0 and len(r) > c_cycle else None),
+                    "hf": to_num(r[c_hf] if c_hf >= 0 and len(r) > c_hf else None),
                 })
 
-    # 2. 小组出勤统计（位于同一行右侧列）
+    # 2. 小组出勤统计
     idx = -1
     for i, r in enumerate(rows):
         if any("休假类型" in clean_str(x) for x in r):
             idx = i
             break
     if idx >= 0:
-        cols = [c for c, x in enumerate(rows[idx]) if "休假类型" in clean_str(x)]
-        c0 = cols[0] if cols else 5
-        for r in rows[idx + 1:]:
-            if len(r) <= c0:
-                break
-            name = clean_str(r[c0])
-            if not name:
-                break
-            out["attendance"].append({
-                "name": name,
-                "people": to_num(r[c0 + 1] if len(r) > c0 + 1 else None),
-                "days": to_num(r[c0 + 2] if len(r) > c0 + 2 else None),
-            })
+        header = rows[idx]
+        c0 = find_col(header, ["休假类型"])
+        c_people = find_col(header, ["人数"])
+        c_days = find_col(header, ["累计天数", "天数"])
+        if c0 >= 0:
+            for r in rows[idx + 1:]:
+                if len(r) <= c0:
+                    break
+                name = clean_str(r[c0])
+                if not name or name == "休假类型":
+                    continue
+                people = to_num(r[c_people] if c_people >= 0 and len(r) > c_people else None)
+                days = to_num(r[c_days] if c_days >= 0 and len(r) > c_days else None)
+                if people is None and days is None:
+                    continue
+                out["attendance"].append({
+                    "name": name,
+                    "people": people,
+                    "days": days,
+                })
+                if name == "合计":
+                    break
 
     # 3. 个人综合得分
     idx = find_row(rows, "个人综合得分")
@@ -112,22 +137,28 @@ def parse_group_overall(rows):
         header_idx = find_row(rows[idx:], "组员")
         if header_idx >= 0:
             header_idx += idx
+            header = rows[header_idx]
+            c_name = find_col(header, ["组员"]) or 0
+            c_temp = find_col(header, ["临时"])
+            c_cycle = find_col(header, ["周期"])
+            c_hf = find_col(header, ["高频"])
+            c_total = find_col(header, ["总分", "合计", "总得分"])
             for r in rows[header_idx + 1:]:
-                name = clean_str(r[0]) if len(r) > 0 else ""
+                name = clean_str(r[c_name]) if len(r) > c_name else ""
                 if not name:
                     break
-                total = to_num(r[4] if len(r) > 4 else None)
+                total = to_num(r[c_total] if c_total >= 0 and len(r) > c_total else None)
                 if total is None:
                     continue
                 out["person_scores"].append({
                     "name": name,
-                    "temp": to_num(r[1] if len(r) > 1 else None),
-                    "cycle": to_num(r[2] if len(r) > 2 else None),
-                    "hf": to_num(r[3] if len(r) > 3 else None),
+                    "temp": to_num(r[c_temp] if c_temp >= 0 and len(r) > c_temp else None),
+                    "cycle": to_num(r[c_cycle] if c_cycle >= 0 and len(r) > c_cycle else None),
+                    "hf": to_num(r[c_hf] if c_hf >= 0 and len(r) > c_hf else None),
                     "total": total,
                 })
 
-    # 4. 动态月份环比子表（匹配“环比”+下一行含“组员”）
+    # 4. 动态月份环比子表
     idx = -1
     for i, r in enumerate(rows):
         joined = " ".join(clean_str(x) for x in r)
@@ -144,10 +175,30 @@ def parse_group_overall(rows):
                 header_idx = j
                 break
         if header_idx >= 0:
+            header_row = rows[header_idx]
+            sub_row = rows[header_idx + 1] if header_idx + 1 < len(rows) else []
+            c_group = find_col(header_row, ["小组名称"]) if find_col(header_row, ["小组名称"]) >= 0 else 0
+            c_member = find_col(header_row, ["组员"])
+            # 动态找需求分值/工作分值/环比列
+            c_temp_score = c_cycle_score = c_hf_score = -1
+            c_temp_mom = c_cycle_mom = c_hf_mom = -1
+            c_note = find_col(header_row, ["备注"])
+            score_cols = [i for i, v in enumerate(sub_row) if "分值" in clean_str(v)]
+            mom_cols = [i for i, v in enumerate(sub_row) if "环比" in clean_str(v)]
+            if len(score_cols) >= 3:
+                c_temp_score, c_cycle_score, c_hf_score = score_cols[0], score_cols[1], score_cols[2]
+            if len(mom_cols) >= 3:
+                c_temp_mom, c_cycle_mom, c_hf_mom = mom_cols[0], mom_cols[1], mom_cols[2]
+            # 兜底原固定位置
+            if c_temp_score < 0:
+                c_temp_score, c_temp_mom = 2, 3
+                c_cycle_score, c_cycle_mom = 4, 5
+                c_hf_score, c_hf_mom = 6, 7
+
             last_group = ""
-            for r in rows[header_idx + 1:]:
-                group = clean_str(r[0]) if len(r) > 0 else ""
-                member = clean_str(r[1]) if len(r) > 1 else ""
+            for r in rows[header_idx + 2:]:
+                group = clean_str(r[c_group]) if c_group >= 0 and len(r) > c_group else ""
+                member = clean_str(r[c_member]) if c_member >= 0 and len(r) > c_member else ""
                 if group and group != "总计":
                     last_group = group
                 if group == "总计":
@@ -157,16 +208,16 @@ def parse_group_overall(rows):
                 out["mom_table"].append({
                     "group": last_group,
                     "member": member,
-                    "temp_score": to_num(r[2] if len(r) > 2 else None),
-                    "temp_mom": to_num(r[3] if len(r) > 3 else None),
-                    "cycle_score": to_num(r[4] if len(r) > 4 else None),
-                    "cycle_mom": to_num(r[5] if len(r) > 5 else None),
-                    "hf_score": to_num(r[6] if len(r) > 6 else None),
-                    "hf_mom": to_num(r[7] if len(r) > 7 else None),
-                    "note": clean_str(r[8] if len(r) > 8 else ""),
+                    "temp_score": to_num(r[c_temp_score] if c_temp_score >= 0 and len(r) > c_temp_score else None),
+                    "temp_mom": to_num(r[c_temp_mom] if c_temp_mom >= 0 and len(r) > c_temp_mom else None),
+                    "cycle_score": to_num(r[c_cycle_score] if c_cycle_score >= 0 and len(r) > c_cycle_score else None),
+                    "cycle_mom": to_num(r[c_cycle_mom] if c_cycle_mom >= 0 and len(r) > c_cycle_mom else None),
+                    "hf_score": to_num(r[c_hf_score] if c_hf_score >= 0 and len(r) > c_hf_score else None),
+                    "hf_mom": to_num(r[c_hf_mom] if c_hf_mom >= 0 and len(r) > c_hf_mom else None),
+                    "note": clean_str(r[c_note] if c_note >= 0 and len(r) > c_note else ""),
                 })
 
-    # 5. 动态月份“xx项工作落地执行情况”（左右两对列合并）
+    # 5. 动态月份“xx项工作落地执行情况”
     idx = -1
     for i, r in enumerate(rows):
         joined = " ".join(clean_str(x) for x in r)
@@ -180,7 +231,8 @@ def parse_group_overall(rows):
                 header_idx = j
                 break
         if header_idx >= 0:
-            biz_cols = [c for c, v in enumerate(rows[header_idx]) if "业务名称" in clean_str(v)]
+            header_row = rows[header_idx]
+            biz_cols = [c for c, v in enumerate(header_row) if "业务名称" in clean_str(v)]
             for r in rows[header_idx + 1:]:
                 if not any(clean_str(x) for x in r):
                     continue
@@ -203,15 +255,24 @@ def parse_group_overall(rows):
             idx = i
             break
     if idx >= 0:
-        for r in rows[idx + 2:]:
-            d = clean_str(r[0]) if len(r) > 0 else ""
-            cnt = to_num(r[1] if len(r) > 1 else None)
-            if not d or cnt is None:
+        header_idx = -1
+        for j in range(idx, min(idx + 4, len(rows))):
+            if any("日期" in clean_str(x) for x in rows[j]):
+                header_idx = j
                 break
-            d_str = d[:10] if len(d) >= 10 else d
-            out["daily_demand"].append({"date": d_str, "count": cnt})
+        if header_idx >= 0:
+            header = rows[header_idx]
+            c_date = find_col(header, ["日期"]) or 0
+            c_cnt = find_col(header, ["条数", "数量"]) or 1
+            for r in rows[header_idx + 1:]:
+                d = clean_str(r[c_date] if len(r) > c_date else "")
+                cnt = to_num(r[c_cnt] if len(r) > c_cnt else None)
+                if not d or cnt is None:
+                    break
+                d_str = d[:10] if len(d) >= 10 else d
+                out["daily_demand"].append({"date": d_str, "count": cnt})
 
-    # 7. 月度走势：人均绝对得分 / 人均绝对归一值（动态任意月份列）
+    # 7. 月度走势：人均绝对得分 / 人均绝对归一值
     for key, label in (("abs", "人均绝对得分"), ("norm", "人均绝对归一值")):
         idx = -1
         for i, r in enumerate(rows):
@@ -243,8 +304,18 @@ def parse_grade_table(rows, title_kw, name_col_label, extra_cols):
             break
     if header_idx < 0:
         return res
+    header = rows[header_idx]
+    c_name = find_col(header, [name_col_label]) or 0
+    # 动态映射列：S/A/B/C/D、总和、总值
+    col_map = {}
+    for g in ("S", "A", "B", "C", "D"):
+        c = find_col(header, [g])
+        if c >= 0:
+            col_map[g] = c
+    c_total = find_col(header, ["总和", "合计", "个人总和", "小组总和"], exclude=["总值"])
+    c_total_val = find_col(header, ["总值"])
     for r in rows[header_idx + 1:]:
-        name = clean_str(r[0]) if len(r) > 0 else ""
+        name = clean_str(r[c_name]) if len(r) > c_name else ""
         if not name or name in ("合计", "小组名称", "组员"):
             if res:
                 break
@@ -254,8 +325,12 @@ def parse_grade_table(rows, title_kw, name_col_label, extra_cols):
                 break
             continue
         item = {"name": name}
-        for col_idx, col_name in enumerate(extra_cols, start=1):
-            item[col_name] = to_num(r[col_idx] if len(r) > col_idx else None)
+        for g in ("S", "A", "B", "C", "D"):
+            if g in col_map:
+                item[g] = to_num(r[col_map[g]] if len(r) > col_map[g] else None)
+        item["total"] = to_num(r[c_total] if c_total >= 0 and len(r) > c_total else None)
+        if c_total_val >= 0:
+            item["total_value"] = to_num(r[c_total_val] if len(r) > c_total_val else None)
         res.append(item)
     return res
 
@@ -280,10 +355,12 @@ def parse_work_dist(rows, title_kw):
     valid_cols = [i for i, h in enumerate(headers) if h]
     if len(valid_cols) < 3:
         return res
+    c_group = find_col(headers, ["小组名称"]) if find_col(headers, ["小组名称"]) >= 0 else 0
+    c_member = find_col(headers, ["组员"]) if find_col(headers, ["组员"]) >= 0 else 1
     last_group = ""
     for r in rows[header_idx + 1:]:
-        group = clean_str(r[0]) if len(r) > 0 else ""
-        member = clean_str(r[1]) if len(r) > 1 else ""
+        group = clean_str(r[c_group]) if len(r) > c_group else ""
+        member = clean_str(r[c_member]) if len(r) > c_member else ""
         if group:
             last_group = group
         if not member:
@@ -291,7 +368,9 @@ def parse_work_dist(rows, title_kw):
                 break
             continue
         item = {"group": last_group, "member": member}
-        for i in valid_cols[2:]:
+        for i in valid_cols:
+            if i in (c_group, c_member):
+                continue
             h = headers[i]
             item[h] = to_num(r[i] if len(r) > i else None)
         res.append(item)
@@ -315,80 +394,133 @@ def parse_cycle(rows):
 
 
 def parse_hf(rows):
+    """高频表：完全按表头名称动态映射列，支持中间插列、新增得分列"""
     group = []
-    # 兼容“高频小组得分”与“高频工作小组得分”
-    idx = -1
-    for i, r in enumerate(rows):
-        joined = " ".join(clean_str(x) for x in r)
-        if "高频" in joined and "小组得分" in joined:
-            idx = i
-            break
-    if idx >= 0:
-        header_idx = find_row(rows[idx:], "小组名称")
-        if header_idx >= 0:
-            header_idx += idx
-            seen = set()
-            for r in rows[header_idx + 1:]:
-                name = clean_str(r[0]) if len(r) > 0 else ""
-                if not name:
-                    break
-                if name in seen:
-                    continue
-                seen.add(name)
-                group.append({
-                    "name": name,
-                    "standard": to_num(r[1] if len(r) > 1 else None),
-                    "personalized": to_num(r[2] if len(r) > 2 else None),
-                    "nuisance": to_num(r[3] if len(r) > 3 else None),
-                    "malware": to_num(r[4] if len(r) > 4 else None),
-                    "total": to_num(r[5] if len(r) > 5 else None),
-                })
-
     person = []
-    # 兼容“高频个人得分”与“高频工作个人得分”
-    idx = -1
-    for i, r in enumerate(rows):
-        joined = " ".join(clean_str(x) for x in r)
-        if "高频" in joined and "个人得分" in joined:
-            idx = i
-            break
-    if idx >= 0:
-        header_idx = find_row(rows[idx:], "组员")
-        if header_idx >= 0:
-            header_idx += idx
-            for r in rows[header_idx + 1:]:
-                name = clean_str(r[0]) if len(r) > 0 else ""
-                if not name:
+
+    def parse_block(title_keywords, name_keywords, total_keywords):
+        res = []
+        title_idx = -1
+        for i, r in enumerate(rows):
+            joined = " ".join(clean_str(x) for x in r)
+            if all(k in joined for k in title_keywords):
+                title_idx = i
+                break
+        if title_idx < 0:
+            return res
+        header_idx = -1
+        for j in range(title_idx, min(title_idx + 5, len(rows))):
+            if any(k in " ".join(clean_str(x) for x in rows[j]) for k in name_keywords):
+                header_idx = j
+                break
+        if header_idx < 0:
+            return res
+
+        header = [clean_str(x) for x in rows[header_idx]]
+        c_name = find_col(header, name_keywords) or 0
+        c_total = find_col(header, total_keywords)
+        if c_total < 0:
+            # 兜底：找包含“总”或“合计”的列
+            c_total = find_col(header, ["总分", "总得分", "合计", "总分"])
+        if c_total < 0 and len(header) > 1:
+            c_total = len(header) - 1
+
+        exclude_headers = ("备注", "说明", "序号")
+        score_cols = []
+        for c, h in enumerate(header):
+            if c == c_name or c == c_total:
+                continue
+            if not h:
+                continue
+            if any(ex in h for ex in exclude_headers):
+                continue
+            score_cols.append((c, h))
+
+        seen = set()
+        for r in rows[header_idx + 1:]:
+            name = clean_str(r[c_name]) if len(r) > c_name else ""
+            if not name or name in ("合计", "总计"):
+                if res and (not name or name in ("合计", "总计")):
                     break
-                person.append({
-                    "name": name,
-                    "standard": to_num(r[1] if len(r) > 1 else None),
-                    "personalized": to_num(r[2] if len(r) > 2 else None),
-                    "nuisance": to_num(r[3] if len(r) > 3 else None),
-                    "malware": to_num(r[4] if len(r) > 4 else None),
-                    "total": to_num(r[5] if len(r) > 5 else None),
-                })
+                continue
+            # 跳过只有表头或全空行
+            if not any(to_num(r[c]) is not None for c, _ in score_cols) and \
+               to_num(r[c_total] if len(r) > c_total else None) is None:
+                continue
+            if name in seen:
+                continue
+            seen.add(name)
+
+            scores = {}
+            for c, h in score_cols:
+                val = to_num(r[c] if len(r) > c else None)
+                scores[h] = val if val is not None else 0
+
+            total = to_num(r[c_total] if len(r) > c_total else None)
+            if total is None:
+                total = round(sum(scores.values()), 2)
+
+            item = {
+                "name": name,
+                "scores": scores,
+                "total": total,
+            }
+            # 兼容旧字段
+            for old_key, kw in (
+                ("standard", ["标准策略"]),
+                ("personalized", ["个性化", "5G"]),
+                ("nuisance", ["骚扰"]),
+                ("malware", ["恶意软件"]),
+            ):
+                matched = [v for k, v in scores.items() if any(w in k for w in kw)]
+                item[old_key] = matched[0] if matched else 0
+            res.append(item)
+        return res
+
+    group = parse_block(
+        ["高频", "小组得分"],
+        ["小组名称"],
+        ["小组总分", "总分", "合计"]
+    )
+    person = parse_block(
+        ["高频", "个人得分"],
+        ["组员"],
+        ["个人得分", "总分", "合计"]
+    )
     return {"group_score": group, "person_score": person}
 
 
 def parse_group(rows):
     out = {"source_type": [], "requester": [], "content_ratio": [], "content_type": []}
 
-    idx = find_row(rows, "需求方类别")
+    # 1. 需求来源类型分析
+    idx = -1
+    for i, r in enumerate(rows):
+        if any("需求方类别" in clean_str(x) for x in r):
+            idx = i
+            break
     if idx >= 0:
+        header = rows[idx]
+        c_name = find_col(header, ["需求方类别"]) or 0
+        c_cnt = find_col(header, ["数量"]) or 1
+        c_ratio = find_col(header, ["占比"]) or 2
+        c_req_cnt = find_col(header, ["需求方个数"]) or 3
+        c_main = find_col(header, ["主要构成"]) or 4
+        c_summary = find_col(header, ["工作内容总结"]) or 5
         for r in rows[idx + 1:]:
-            name = clean_str(r[0]) if len(r) > 0 else ""
+            name = clean_str(r[c_name]) if len(r) > c_name else ""
             if not name:
                 break
             out["source_type"].append({
                 "name": name,
-                "count": to_num(r[1] if len(r) > 1 else None),
-                "ratio": to_num(r[2] if len(r) > 2 else None),
-                "requester_count": to_num(r[3] if len(r) > 3 else None),
-                "main_members": clean_str(r[4] if len(r) > 4 else ""),
-                "summary": clean_str(r[5] if len(r) > 5 else ""),
+                "count": to_num(r[c_cnt] if len(r) > c_cnt else None),
+                "ratio": to_num(r[c_ratio] if len(r) > c_ratio else None),
+                "requester_count": to_num(r[c_req_cnt] if len(r) > c_req_cnt else None),
+                "main_members": clean_str(r[c_main] if len(r) > c_main else ""),
+                "summary": clean_str(r[c_summary] if len(r) > c_summary else ""),
             })
 
+    # 2. 需求方需求量分析
     idx = -1
     for i, r in enumerate(rows):
         joined = " ".join(clean_str(x) for x in r)
@@ -396,110 +528,104 @@ def parse_group(rows):
             idx = i
             break
     if idx >= 0:
+        header = rows[idx]
+        c_name = find_col(header, ["需求方"], exclude=["类别", "个数"])
+        if c_name < 0:
+            c_name = 7
+        col_keys = {
+            "emergency": find_col(header, ["应急响应"]),
+            "sms_fraud": find_col(header, ["短信引流", "涉诈"]),
+            "system_test": find_col(header, ["系统升级", "测试"]),
+            "project": find_col(header, ["项目管理"]),
+            "standard": find_col(header, ["标准策略"]),
+            "report": find_col(header, ["报告撰写"]),
+            "account": find_col(header, ["账号管理"]),
+            "whitelist": find_col(header, ["白名单"]),
+            "total": find_col(header, ["合计"], exclude=["需求方"]),
+        }
         for r in rows[idx + 1:]:
-            name = clean_str(r[7]) if len(r) > 7 else ""
+            name = clean_str(r[c_name]) if len(r) > c_name else ""
             if not name:
                 break
-            out["requester"].append({
-                "name": name,
-                "emergency": to_num(r[8] if len(r) > 8 else None),
-                "sms_fraud": to_num(r[9] if len(r) > 9 else None),
-                "system_test": to_num(r[10] if len(r) > 10 else None),
-                "project": to_num(r[11] if len(r) > 11 else None),
-                "standard": to_num(r[12] if len(r) > 12 else None),
-                "report": to_num(r[13] if len(r) > 13 else None),
-                "account": to_num(r[14] if len(r) > 14 else None),
-                "whitelist": to_num(r[15] if len(r) > 15 else None),
-                "total": to_num(r[16] if len(r) > 16 else None),
-            })
+            item = {"name": name}
+            for k, c in col_keys.items():
+                item[k] = to_num(r[c] if c >= 0 and len(r) > c else None)
+            out["requester"].append(item)
 
+    # 3. 需求内容占比（动态表头定位）
     idx = -1
     for i, r in enumerate(rows):
-        if "既定流程名称" in " ".join(clean_str(x) for x in r):
+        joined = " ".join(clean_str(x) for x in r)
+        if "既定流程名称" in joined or ("流程名称" in joined and "占比" in joined):
             idx = i
             break
     if idx >= 0:
-        for r in rows[idx + 1:]:
-            vals = [clean_str(x) for x in r]
-            name = vals[19] if len(vals) > 19 else ""
-            ratio = to_num(r[20] if len(r) > 20 else None)
-            cnt = to_num(r[21] if len(r) > 21 else None)
-            if not name:
-                for c in range(18, min(len(vals), 24)):
-                    if vals[c]:
-                        name = vals[c]
-                        nums = [to_num(r[k]) for k in range(c + 1, min(len(r), c + 3))]
-                        nums = [n for n in nums if n is not None]
-                        if len(nums) >= 2:
-                            ratio, cnt = nums[0], nums[1]
-                        break
-            if not name:
-                break
-            out["content_ratio"].append({"name": name, "ratio": ratio, "count": cnt})
+        header = rows[idx]
+        c_name = find_col(header, ["既定流程名称", "流程名称"])
+        c_ratio = find_col(header, ["占比"])
+        c_cnt = find_col(header, ["数量"])
+        if c_name >= 0:
+            for r in rows[idx + 1:]:
+                name = clean_str(r[c_name]) if len(r) > c_name else ""
+                if not name:
+                    break
+                out["content_ratio"].append({
+                    "name": name,
+                    "ratio": to_num(r[c_ratio] if c_ratio >= 0 and len(r) > c_ratio else None),
+                    "count": to_num(r[c_cnt] if c_cnt >= 0 and len(r) > c_cnt else None),
+                })
 
+    # 4. 内容类型（动态表头定位）
     idx = -1
     for i, r in enumerate(rows):
-        if "内容类型" in " ".join(clean_str(x) for x in r):
+        if any("内容类型" in clean_str(x) for x in r):
             idx = i
             break
     if idx >= 0:
-        for r in rows[idx + 1:]:
-            vals = [clean_str(x) for x in r]
-            name = vals[19] if len(vals) > 19 else ""
-            cnt = to_num(r[20] if len(r) > 20 else None)
-            ratio = to_num(r[21] if len(r) > 21 else None)
-            typical = vals[22] if len(vals) > 22 else ""
-            if not name:
-                for c in range(18, min(len(vals), 24)):
-                    if vals[c]:
-                        name = vals[c]
-                        nums = [to_num(r[k]) for k in range(c + 1, min(len(r), c + 3))]
-                        nums = [n for n in nums if n is not None]
-                        if len(nums) >= 2:
-                            cnt, ratio = nums[0], nums[1]
-                        break
-            if not name or name == "合计":
-                break
-            out["content_type"].append({
-                "name": name,
-                "count": cnt,
-                "ratio": ratio,
-                "typical": typical,
-            })
+        header = rows[idx]
+        c_name = find_col(header, ["内容类型"])
+        c_cnt = find_col(header, ["条数", "数量"])
+        c_ratio = find_col(header, ["占比"])
+        c_typical = find_col(header, ["典型工作", "典型事项"])
+        if c_name >= 0:
+            for r in rows[idx + 1:]:
+                name = clean_str(r[c_name]) if len(r) > c_name else ""
+                if not name or name == "合计":
+                    break
+                out["content_type"].append({
+                    "name": name,
+                    "count": to_num(r[c_cnt] if c_cnt >= 0 and len(r) > c_cnt else None),
+                    "ratio": to_num(r[c_ratio] if c_ratio >= 0 and len(r) > c_ratio else None),
+                    "typical": clean_str(r[c_typical] if c_typical >= 0 and len(r) > c_typical else ""),
+                })
 
     return out
 
 
 def build_analysis(data):
     lines = []
-
     gs = [g for g in data.get("overview", {}).get("group_scores", []) if g.get("name")]
     if gs:
         top = max(gs, key=lambda x: (x.get("temp") or 0) + (x.get("cycle") or 0) + (x.get("hf") or 0))
         lines.append(f"小组综合得分中，{top['name']}在三类台账合计表现领先（临时 {top['temp']}、周期 {top['cycle']}、高频 {top['hf']}）。")
-
     att = data.get("overview", {}).get("attendance", [])
     if att:
         total_row = next((x for x in att if x["name"] == "合计"), att[-1])
         lines.append(f"本月出勤统计：休假合计 {total_row.get('people', 0):.0f} 人，累计 {total_row.get('days', 0):.0f} 天。")
-
     ps = data.get("overview", {}).get("person_scores", [])
     if ps:
         top3 = sorted(ps, key=lambda x: x.get("total") or 0, reverse=True)[:3]
         lines.append("个人综合得分前列：" + "、".join(f"{p['name']}({p['total']})" for p in top3) + "。")
-
     abs_trend = data.get("overview", {}).get("monthly_trend", {}).get("abs", {})
     if len(abs_trend) >= 2:
         items = list(abs_trend.items())
         lines.append(f"人均绝对得分由 {items[0][0]} 的 {items[0][1]} 变化至 {items[-1][0]} 的 {items[-1][1]}。")
-
     mom = data.get("overview", {}).get("mom_table", [])
     if mom:
         valid_moms = [x for x in mom if x.get("temp_mom") is not None]
         if valid_moms:
             max_temp = max(valid_moms, key=lambda x: x["temp_mom"])
             lines.append(f"临时需求环比增幅最高为 {max_temp['member']}（{max_temp['temp_mom']*100:.1f}%）。")
-
     return lines
 
 
