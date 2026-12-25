@@ -6,6 +6,17 @@
   <title>策略组台账数据可视化看板</title>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
   <style>
+    .warning-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -284,6 +295,8 @@
   </nav>
 
   <main>
+    <div id="warning-banner" class="warning-banner"></div>
+
     <!-- 总览 -->
     <section id="tab-overview" class="section active">
       <div class="overview-grid">
@@ -512,6 +525,25 @@
       return initChart(id);
     }
 
+    // 兼容旧版 JSON 字段
+    function getRequesterValue(row, cat) {
+      if (row.values && Object.prototype.hasOwnProperty.call(row.values, cat)) {
+        return Number(row.values[cat] || 0);
+      }
+      const map = {
+        '应急响应': 'emergency', '应急': 'emergency',
+        '短信引流涉诈治理': 'sms_fraud', '短信涉诈': 'sms_fraud',
+        '系统升级测试运营': 'system_test', '系统测试': 'system_test',
+        '项目管理': 'project', '项目管理流程': 'project',
+        '标准策略运营': 'standard', '标准策略': 'standard',
+        '报告撰写': 'report', '报告': 'report',
+        '账号管理': 'account', '账号': 'account',
+        '白名单管理': 'whitelist', '白名单': 'whitelist',
+      };
+      const k = map[cat];
+      return k ? Number(row[k] || 0) : 0;
+    }
+
     window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
 
     document.querySelectorAll('#nav button').forEach(btn => {
@@ -536,6 +568,14 @@
 
     function render(data) {
       document.getElementById('updated').textContent = data.updated_at || '-';
+
+      const wb = document.getElementById('warning-banner');
+      if (data.warnings && data.warnings.length) {
+        wb.style.display = 'block';
+        wb.innerHTML = '<b>数据识别提醒：</b><br/>' + data.warnings.map(w => '• ' + w).join('<br/>');
+      } else {
+        wb.style.display = 'none';
+      }
 
       const ov = data.overview || {};
 
@@ -565,7 +605,7 @@
           data: attPie.map(x => ({ name: x.name, value: x.days || 0 })),
           label: { show: true, fontSize: 10, color: '#e2e8f0', formatter: p => `${p.name}\n${fmtNum(p.value)}天` }
         }]
-      });
+      }, true);
 
       const w47 = [...(ov.work_47 || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
       const w47Chart = setDynamicHeight('chart-work47', w47.length, 23, 36, 480);
@@ -594,7 +634,7 @@
           itemStyle: { color: '#22c55e' },
           label: { show: true, position: 'right', fontSize: 10, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
-      });
+      }, true);
 
       const gs = ov.group_scores || [];
       initChart('chart-group-score').setOption({
@@ -621,7 +661,7 @@
             label: { show: true, position: 'top', fontSize: 9, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
           }
         ]
-      });
+      }, true);
 
       const absObj = ov.monthly_trend?.abs || {};
       const absMonths = Object.keys(absObj);
@@ -640,7 +680,7 @@
           itemStyle: { color: '#38bdf8' },
           label: { show: true, position: 'top', fontSize: 11, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
-      });
+      }, true);
 
       const mom = ov.mom_table || [];
       initChart('chart-mom').setOption({
@@ -692,7 +732,7 @@
             label: { show: true, position: 'top', fontSize: 8, color: '#cbd5e1', formatter: p => p.value ? `${p.value}%` : '' }
           }
         ]
-      });
+      }, true);
 
       const dd = ov.daily_demand || [];
       initChart('chart-daily-demand').setOption({
@@ -712,7 +752,7 @@
           itemStyle: { color: '#3b82f6' },
           label: { show: true, position: 'top', fontSize: 9, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
-      });
+      }, true);
 
       const ps = [...(ov.person_scores || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const psChart = setDynamicHeight('chart-person-score', ps.length, 28, 55, 480);
@@ -752,7 +792,7 @@
             }
           }
         ]
-      });
+      }, true);
 
       const normObj = ov.monthly_trend?.norm || {};
       const normMonths = Object.keys(normObj);
@@ -771,7 +811,7 @@
           itemStyle: { color: '#f472b6' },
           label: { show: true, position: 'top', fontSize: 11, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
-      });
+      }, true);
 
       // ===== 分类台账 =====
       renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C']);
@@ -807,10 +847,47 @@
             formatter: p => `${p.name}\n${fmtNum(p.value)} (${p.percent}%)`
           }
         }]
-      });
+      }, true);
 
-      // 右上：需求方需求量（全部）
+      // 右上：需求方需求量（全部）— 动态类别列
       const rq = [...(data.group?.requester || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
+      let rqCats = (data.group?.requester_categories && data.group.requester_categories.length)
+        ? data.group.requester_categories
+        : Object.keys(rq[0]?.values || {});
+      if (!rqCats.length) {
+        rqCats = ['应急响应', '短信引流涉诈治理', '系统升级测试运营', '项目管理', '标准策略运营', '报告撰写', '账号管理', '白名单管理'];
+      }
+      const rqColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#a855f7', '#f97316', '#84cc16', '#ec4899', '#14b8a6'];
+      const rqSeries = rqCats.map((cat, i) => ({
+        name: cat,
+        type: 'bar',
+        stack: 'total',
+        data: rq.map(x => getRequesterValue(x, cat)).reverse(),
+        itemStyle: { color: rqColors[i % rqColors.length] },
+        label: { show: false }
+      }));
+      if (rqSeries.length) {
+        rqSeries.push({
+          name: '__total__',
+          type: 'bar',
+          stack: 'total',
+          data: rq.map(() => 0),
+          itemStyle: { color: 'transparent' },
+          silent: true,
+          tooltip: { show: false },
+          label: {
+            show: true,
+            position: 'right',
+            color: '#f87171',
+            fontWeight: 'bold',
+            fontSize: 11,
+            formatter: p => {
+              const row = rq[rq.length - 1 - p.dataIndex];
+              return row ? fmtNum(row.total) : '';
+            }
+          }
+        });
+      }
       const rqChart = setDynamicHeight('chart-requester', rq.length, 28, 70, 380);
       rqChart.setOption({
         backgroundColor: 'transparent',
@@ -818,39 +895,23 @@
           if (!params.length) return '';
           const idx = params[0].dataIndex;
           const row = rq[rq.length - 1 - idx] || {};
-          const lines = params
-            .filter(it => it.value)
-            .map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`)
+          const lines = rqCats
+            .map(cat => {
+              const v = getRequesterValue(row, cat);
+              return v ? `${cat}: ${fmtNum(v)}` : '';
+            })
+            .filter(Boolean)
             .join('<br/>');
           return `${row.name}（合计 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
-        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 } },
+        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 }, data: rqCats },
         grid: { left: 115, right: 55, top: 40, bottom: 18 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: rq.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
-        series: [
-          { name: '应急', type: 'bar', stack: 'total', data: rq.map(x => x.emergency).reverse(), itemStyle: { color: '#3b82f6' }, label: { show: false } },
-          { name: '短信涉诈', type: 'bar', stack: 'total', data: rq.map(x => x.sms_fraud).reverse(), itemStyle: { color: '#10b981' }, label: { show: false } },
-          { name: '系统测试', type: 'bar', stack: 'total', data: rq.map(x => x.system_test).reverse(), itemStyle: { color: '#f59e0b' }, label: { show: false } },
-          { name: '项目管理', type: 'bar', stack: 'total', data: rq.map(x => x.project).reverse(), itemStyle: { color: '#ef4444' }, label: { show: false } },
-          { name: '标准策略', type: 'bar', stack: 'total', data: rq.map(x => x.standard).reverse(), itemStyle: { color: '#06b6d4' }, label: { show: false } },
-          { name: '报告', type: 'bar', stack: 'total', data: rq.map(x => x.report).reverse(), itemStyle: { color: '#a855f7' }, label: { show: false } },
-          { name: '账号', type: 'bar', stack: 'total', data: rq.map(x => x.account).reverse(), itemStyle: { color: '#f97316' }, label: { show: false } },
-          {
-            name: '白名单', type: 'bar', stack: 'total', data: rq.map(x => x.whitelist).reverse(),
-            itemStyle: { color: '#84cc16' },
-            label: {
-              show: true, position: 'right', color: '#f87171', fontWeight: 'bold', fontSize: 11,
-              formatter: p => {
-                const row = rq[rq.length - 1 - p.dataIndex];
-                return row ? fmtNum(row.total) : '';
-              }
-            }
-          }
-        ]
-      });
+        series: rqSeries
+      }, true);
 
-      // 左下：需求内容占比（全部）——修复列映射后的真实数据
+      // 左下：需求内容占比（全部）
       const cr = [...(data.group?.content_ratio || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
       const crChart = setDynamicHeight('chart-content-ratio', cr.length, 28, 70, 380);
       crChart.setOption({
@@ -880,7 +941,7 @@
             }
           }
         }]
-      });
+      }, true);
 
       // 右下：应急响应类型分析
       const ct = [...(data.group?.content_type || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
@@ -913,7 +974,7 @@
             }
           }
         }]
-      });
+      }, true);
     }
 
     // 竖向分组柱状图
@@ -944,7 +1005,7 @@
             formatter: p => p.value ? fmtNum(p.value) : ''
           }
         }))
-      });
+      }, true);
     }
 
     // 个人等级分布横向堆叠
@@ -983,13 +1044,16 @@
             }
           } : { show: false }
         }))
-      });
+      }, true);
     }
 
     // 工作分布横向堆叠
     function renderWorkDistStackTotal(id, list, totalKey = '个人总和') {
       const arr = [...(list || [])].sort((a, b) => (b[totalKey] || 0) - (a[totalKey] || 0));
-      if (!arr.length) return;
+      if (!arr.length) {
+        initChart(id).setOption({ backgroundColor: 'transparent', series: [] }, true);
+        return;
+      }
       const keys = Object.keys(arr[0]).filter(k => k !== 'group' && k !== 'member' && k !== totalKey);
       const chart = setDynamicHeight(id, arr.length, 24, 80, 360);
       chart.setOption({
@@ -1025,7 +1089,7 @@
             }
           } : { show: false }
         }))
-      });
+      }, true);
     }
 
     // 高频小组竖向分组柱
@@ -1087,7 +1151,7 @@
         xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         series
-      });
+      }, true);
     }
 
     // 高频个人横向堆叠
@@ -1141,7 +1205,7 @@
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: arr.map(x => x.name).reverse(), axisLabel: { fontSize: 10, color: '#cbd5e1' } },
         series
-      });
+      }, true);
     }
   </script>
 </body>
