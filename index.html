@@ -64,7 +64,7 @@
       border-bottom-color: #38bdf8;
       font-weight: 600;
     }
-    main { padding: 10px 16px 24px; max-width: 1620px; margin: 0 auto; }
+    main { padding: 10px 16px 30px; max-width: 1620px; margin: 0 auto; }
     .section { display: none; }
     .section.active { display: block; }
 
@@ -72,7 +72,7 @@
       background: #162238;
       border: 1px solid #2a3a57;
       border-radius: 10px;
-      padding: 9px 11px;
+      padding: 10px 12px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
       display: flex;
       flex-direction: column;
@@ -81,7 +81,7 @@
       overflow: hidden;
     }
     .card h2 {
-      margin: 0 0 5px;
+      margin: 0 0 6px;
       font-size: 13px;
       color: #f1f5f9;
       display: flex;
@@ -89,7 +89,7 @@
       gap: 6px;
       flex-shrink: 0;
     }
-    .chart { width: 100%; height: 100%; min-height: 110px; }
+    .chart { width: 100%; height: 100%; min-height: 120px; }
     .chart-scroll {
       flex: 1;
       min-height: 0;
@@ -112,19 +112,29 @@
       margin-bottom: 18px;
     }
 
-    /* 第一页（图1）：左列出勤+47项，中列小组得分(矮)+个人得分(高)，右列绝对+归一 */
+    /* 第一页：左/中/右三列；右列上下两图平分高度 */
     .page-one {
       grid-template-columns: minmax(250px, 1fr) minmax(280px, 1.18fr) minmax(420px, 1.82fr);
-      grid-template-rows: 0.72fr 1.28fr;
     }
-    .card-attendance { grid-column: 1; grid-row: 1; }
-    .card-work47 { grid-column: 1; grid-row: 2; }
-    .card-group-score { grid-column: 2; grid-row: 1; }
-    .card-person-score { grid-column: 2; grid-row: 2; }
-    .card-abs { grid-column: 3; grid-row: 1; }
-    .card-norm { grid-column: 3; grid-row: 2; }
+    .col-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+    }
+    .col-left .card-attendance { flex: 0 0 34%; min-height: 0; }
+    .col-left .card-work47 { flex: 1; min-height: 0; }
 
-    /* 第二页（图2）：左侧宽列上表格+下离散，右侧通高核算原则 */
+    .col-center .card-group-score { flex: 0 0 34%; min-height: 0; }
+    .col-center .card-person-score { flex: 1; min-height: 0; }
+
+    /* 右侧两图各占 50%，高度严格一致 */
+    .col-right .card-abs { flex: 1 1 0; min-height: 0; }
+    .col-right .card-norm { flex: 1 1 0; min-height: 0; }
+
+    /* 第二页：左侧宽列上表格+下离散，右侧通高核算原则 */
     .page-two {
       grid-template-columns: minmax(0, 3.35fr) minmax(280px, 1fr);
       grid-template-rows: 1.02fr 0.98fr;
@@ -156,7 +166,7 @@
       color: #a7f3d0;
     }
 
-    /* ========== 月份环比原汁原味表格（图4） ========== */
+    /* ========== 月份环比原表 ========== */
     .mom-table-wrap {
       flex: 1;
       min-height: 0;
@@ -185,29 +195,19 @@
       color: #cbd5e1;
       font-weight: 600;
     }
-    .mom-table thead tr:nth-child(2) th {
-      top: 23px;
-    }
+    .mom-table thead tr:nth-child(2) th { top: 23px; }
     .mom-table td.group-cell {
       font-weight: 600;
       color: #f8fafc;
       background: rgba(30, 41, 59, 0.45);
     }
-    .mom-table td.member-cell {
-      color: #e2e8f0;
-    }
-    .mom-table td.num {
-      font-variant-numeric: tabular-nums;
-    }
+    .mom-table td.num { font-variant-numeric: tabular-nums; }
     .mom-table td.highlight {
       background: #facc15;
       color: #111827;
       font-weight: 700;
     }
-    .mom-table td.note-cell {
-      color: #94a3b8;
-      font-size: 11px;
-    }
+    .mom-table td.note-cell { color: #94a3b8; font-size: 11px; }
     .mom-table tr.total-row td {
       background: #1b2c4b;
       font-weight: 700;
@@ -311,27 +311,26 @@
       font-size: 11.5px;
     }
 
-    /* ========== 分类台账 ========== */
+    /* ========== 独立三类台账页面（无滚动条，完整展开） ========== */
     .ledger-block {
       --accent: #38bdf8;
       background: linear-gradient(180deg, rgba(22, 34, 56, 0.96) 0%, #101a2e 100%);
       border: 1px solid #2a3a57;
       border-left: 4px solid var(--accent);
       border-radius: 12px;
-      padding: 10px 12px 12px;
-      margin-bottom: 16px;
+      padding: 14px 16px 16px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
-    .ledger-block:last-child { margin-bottom: 0; }
     .ledger-block.block-temp { --accent: #38bdf8; }
     .ledger-block.block-cycle { --accent: #f59e0b; }
     .ledger-block.block-hf { --accent: #10b981; }
+
     .block-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding-bottom: 8px;
-      margin-bottom: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
     .block-title-wrap { display: flex; align-items: center; gap: 10px; }
@@ -339,56 +338,55 @@
       background: var(--accent);
       color: #08101f;
       font-weight: 800;
-      font-size: 12px;
-      padding: 2px 8px;
+      font-size: 13px;
+      padding: 3px 10px;
       border-radius: 6px;
     }
-    .block-title { font-size: 15px; font-weight: 700; color: #f8fafc; margin: 0; }
+    .block-title { font-size: 17px; font-weight: 700; color: #f8fafc; margin: 0; }
+
     .ledger-row {
       display: grid;
-      grid-template-columns: minmax(250px, 1.1fr) minmax(430px, 2.1fr) minmax(330px, 1.55fr);
-      grid-template-rows: minmax(0, 1fr);
-      gap: 12px;
+      grid-template-columns: minmax(280px, 1fr) minmax(420px, 1.8fr) minmax(380px, 1.55fr);
+      gap: 16px;
       align-items: stretch;
-      overflow: hidden;
+      overflow: visible;
     }
-    .ledger-row.row-temp,
-    .ledger-row.row-cycle { height: 310px; }
-    .ledger-row.row-hf { height: 275px; }
+    .ledger-row.row-hf {
+      grid-template-columns: minmax(320px, 1.15fr) minmax(520px, 2fr);
+    }
     .ledger-row .card {
-      height: 100%;
-      padding: 9px 11px;
+      height: auto;
+      padding: 12px 14px;
       background: #142036;
+      overflow: visible;
     }
     .ledger-row .card h2 {
-      font-size: 12.5px;
-      margin-bottom: 4px;
+      font-size: 13.5px;
+      margin-bottom: 8px;
+      color: #e2e8f0;
     }
     .ledger-row .card h2::before {
       content: "";
       display: inline-block;
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--accent);
       margin-right: 6px;
     }
-    .ledger-row .card-scroll {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding-right: 4px;
+    .ledger-row .card-full-chart {
+      width: 100%;
+      min-height: 360px;
+    }
+    .ledger-row .card-full-chart .chart {
+      width: 100%;
+      min-height: 340px;
+    }
+    .ledger-row .card-auto-chart .chart {
+      width: 100%;
       border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding-top: 6px;
     }
-    .ledger-row .card-flex-chart {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      overflow: hidden;
-    }
-    .ledger-row .card-flex-chart .chart { flex: 1; min-height: 0; }
-    .hf-person-card { grid-column: 2 / span 2; }
 
     /* ========== 集团需求 ========== */
     .group-grid {
@@ -409,15 +407,16 @@
         height: auto;
         max-height: none;
       }
-      .page-one .card,
-      .page-two .card {
-        grid-column: auto !important;
-        grid-row: auto !important;
-        height: 360px;
-      }
-      .ledger-row { grid-template-columns: 1fr; height: auto !important; }
-      .hf-person-card { grid-column: auto; }
-      .ledger-row .card { height: 280px; }
+      .col-box { height: auto; }
+      .col-left .card-attendance,
+      .col-left .card-work47,
+      .col-center .card-group-score,
+      .col-center .card-person-score,
+      .col-right .card-abs,
+      .col-right .card-norm { height: 340px; flex: none; }
+      .page-two .card { height: 340px; }
+      .ledger-row,
+      .ledger-row.row-hf { grid-template-columns: 1fr; }
       .group-grid { grid-template-columns: 1fr; }
       .group-card { height: auto; min-height: 380px; }
     }
@@ -433,7 +432,9 @@
 
   <nav id="nav">
     <button data-tab="overview" class="active">总览</button>
-    <button data-tab="ledger">分类台账看板</button>
+    <button data-tab="temp">临时台账</button>
+    <button data-tab="cycle">周期台账</button>
+    <button data-tab="hf">高频台账</button>
     <button data-tab="group">集团需求</button>
   </nav>
 
@@ -442,75 +443,70 @@
 
     <!-- ================= 总览：两页 1080p 排版 ================= -->
     <section id="tab-overview" class="section active">
-      <!-- 第一页（图1） -->
+      <!-- 第一页 -->
       <div class="overview-page page-one">
-        <!-- 左上：小组出勤统计 -->
-        <div class="card card-attendance">
-          <h2>小组出勤统计图表</h2>
-          <div class="att-badge-row" id="att-badges"></div>
-          <div class="chart-scroll">
-            <div id="chart-attendance" class="chart" style="height:100%; min-height:140px;"></div>
+        <!-- 左列 -->
+        <div class="col-box col-left">
+          <div class="card card-attendance">
+            <h2>小组出勤统计图表</h2>
+            <div class="att-badge-row" id="att-badges"></div>
+            <div class="chart-scroll">
+              <div id="chart-attendance" class="chart" style="height:100%; min-height:140px;"></div>
+            </div>
+          </div>
+          <div class="card card-work47">
+            <h2>47项工作落地执行情况图</h2>
+            <div class="chart-scroll">
+              <div id="chart-work47" class="chart"></div>
+            </div>
           </div>
         </div>
 
-        <!-- 左下：47项工作落地执行 -->
-        <div class="card card-work47">
-          <h2>47项工作落地执行情况图</h2>
-          <div class="chart-scroll">
-            <div id="chart-work47" class="chart"></div>
+        <!-- 中列 -->
+        <div class="col-box col-center">
+          <div class="card card-group-score">
+            <h2>小组综合得分图表</h2>
+            <div class="chart-scroll">
+              <div id="chart-group-score" class="chart" style="height:100%; min-height:130px;"></div>
+            </div>
+          </div>
+          <div class="card card-person-score">
+            <h2>个人综合得分图表</h2>
+            <div class="chart-scroll">
+              <div id="chart-person-score" class="chart"></div>
+            </div>
           </div>
         </div>
 
-        <!-- 中上：小组综合得分 -->
-        <div class="card card-group-score">
-          <h2>小组综合得分图表</h2>
-          <div class="chart-scroll">
-            <div id="chart-group-score" class="chart" style="height:100%; min-height:130px;"></div>
+        <!-- 右列：人均绝对得分 & 人均绝对归一值，等高 50/50 -->
+        <div class="col-box col-right">
+          <div class="card card-abs">
+            <h2>人均绝对得分图表</h2>
+            <div class="chart-scroll">
+              <div id="chart-abs" class="chart" style="height:100%; min-height:140px;"></div>
+            </div>
           </div>
-        </div>
-
-        <!-- 中下：个人综合得分 -->
-        <div class="card card-person-score">
-          <h2>个人综合得分图表</h2>
-          <div class="chart-scroll">
-            <div id="chart-person-score" class="chart"></div>
-          </div>
-        </div>
-
-        <!-- 右上：人均绝对得分 -->
-        <div class="card card-abs">
-          <h2>人均绝对得分图表</h2>
-          <div class="chart-scroll">
-            <div id="chart-abs" class="chart" style="height:100%; min-height:140px;"></div>
-          </div>
-        </div>
-
-        <!-- 右下：人均绝对归一值 -->
-        <div class="card card-norm">
-          <h2>人均绝对归一值图表</h2>
-          <div class="chart-scroll">
-            <div id="chart-norm" class="chart" style="height:100%; min-height:180px;"></div>
+          <div class="card card-norm">
+            <h2>人均绝对归一值图表</h2>
+            <div class="chart-scroll">
+              <div id="chart-norm" class="chart" style="height:100%; min-height:140px;"></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 第二页（图2） -->
+      <!-- 第二页 -->
       <div class="overview-page page-two">
-        <!-- 左上：月份环比工作情况（表格） -->
         <div class="card card-mom">
           <h2>月份环比工作情况图表</h2>
           <div class="mom-table-wrap" id="mom-table-wrap"></div>
         </div>
-
-        <!-- 左下：需求离散程度 -->
         <div class="card card-dispersion">
           <h2>需求离散程度图表</h2>
           <div class="chart-scroll">
             <div id="chart-daily-demand" class="chart" style="height:100%; min-height:180px;"></div>
           </div>
         </div>
-
-        <!-- 右侧通高：月度积分核算原则表 -->
         <div class="card card-rules">
           <h2>月度积分核算原则表（支持下钻细分）</h2>
           <div class="rules-wrap" id="rules-container"></div>
@@ -518,8 +514,8 @@
       </div>
     </section>
 
-    <!-- ================= 分类台账看板 ================= -->
-    <section id="tab-ledger" class="section">
+    <!-- ================= 临时台账（独立看板，无滚动条） ================= -->
+    <section id="tab-temp" class="section">
       <div class="ledger-block block-temp">
         <div class="block-header">
           <div class="block-title-wrap">
@@ -530,19 +526,24 @@
         <div class="ledger-row row-temp">
           <div class="card">
             <h2>小组 S/A/B/C 等级分布及得分情况</h2>
-            <div class="card-flex-chart"><div id="chart-temp-group" class="chart"></div></div>
+            <div class="card-full-chart">
+              <div id="chart-temp-group" class="chart"></div>
+            </div>
           </div>
-          <div class="card">
+          <div class="card card-auto-chart">
             <h2>个人 S/A/B/C 等级分布及得分情况</h2>
-            <div class="card-scroll"><div id="chart-temp-person" class="chart"></div></div>
+            <div id="chart-temp-person" class="chart"></div>
           </div>
-          <div class="card">
+          <div class="card card-auto-chart">
             <h2>临时工作分布</h2>
-            <div class="card-scroll"><div id="chart-temp-dist" class="chart"></div></div>
+            <div id="chart-temp-dist" class="chart"></div>
           </div>
         </div>
       </div>
+    </section>
 
+    <!-- ================= 周期台账（独立看板，无滚动条） ================= -->
+    <section id="tab-cycle" class="section">
       <div class="ledger-block block-cycle">
         <div class="block-header">
           <div class="block-title-wrap">
@@ -553,19 +554,24 @@
         <div class="ledger-row row-cycle">
           <div class="card">
             <h2>小组 S/A/B/C/D 等级分布及得分情况</h2>
-            <div class="card-flex-chart"><div id="chart-cycle-group" class="chart"></div></div>
+            <div class="card-full-chart">
+              <div id="chart-cycle-group" class="chart"></div>
+            </div>
           </div>
-          <div class="card">
+          <div class="card card-auto-chart">
             <h2>个人 S/A/B/C/D 等级分布及得分情况</h2>
-            <div class="card-scroll"><div id="chart-cycle-person" class="chart"></div></div>
+            <div id="chart-cycle-person" class="chart"></div>
           </div>
-          <div class="card">
+          <div class="card card-auto-chart">
             <h2>周期工作分布</h2>
-            <div class="card-scroll"><div id="chart-cycle-dist" class="chart"></div></div>
+            <div id="chart-cycle-dist" class="chart"></div>
           </div>
         </div>
       </div>
+    </section>
 
+    <!-- ================= 高频台账（独立看板，无滚动条） ================= -->
+    <section id="tab-hf" class="section">
       <div class="ledger-block block-hf">
         <div class="block-header">
           <div class="block-title-wrap">
@@ -576,11 +582,13 @@
         <div class="ledger-row row-hf">
           <div class="card">
             <h2>高频工作小组得分</h2>
-            <div class="card-flex-chart"><div id="chart-hf-group" class="chart"></div></div>
+            <div class="card-full-chart">
+              <div id="chart-hf-group" class="chart"></div>
+            </div>
           </div>
-          <div class="card hf-person-card">
+          <div class="card card-auto-chart">
             <h2>高频工作个人得分</h2>
-            <div class="card-scroll"><div id="chart-hf-person" class="chart"></div></div>
+            <div id="chart-hf-person" class="chart"></div>
           </div>
         </div>
       </div>
@@ -611,7 +619,6 @@
 
   <script>
     const charts = {};
-    let currentData = null;
 
     function fmtNum(v) {
       if (v === null || v === undefined || isNaN(v)) return '';
@@ -660,7 +667,7 @@
       return charts[id];
     }
 
-    function setDynamicHeight(id, count, rowHeight = 24, extra = 36, minHeight = 300) {
+    function setDynamicHeight(id, count, rowHeight = 28, extra = 60, minHeight = 340) {
       const el = document.getElementById(id);
       if (!el) return null;
       const h = Math.max(minHeight, count * rowHeight + extra);
@@ -705,10 +712,7 @@
 
     fetch('./data/data.json?t=' + Date.now())
       .then(res => res.json())
-      .then(data => {
-        currentData = data;
-        render(data);
-      })
+      .then(data => render(data))
       .catch(err => {
         document.getElementById('updated').textContent = '加载失败：' + err.message;
       });
@@ -726,7 +730,7 @@
 
       const ov = data.overview || {};
 
-      // ===== 1. 出勤统计 + 全勤在岗 =====
+      // ===== 1. 出勤统计 =====
       const attAll = ov.attendance || [];
       const attPie = attAll.filter(x => x.name && x.name !== '合计' && (x.days || x.people));
       const attTotal = attAll.find(x => x.name === '合计') || {};
@@ -793,13 +797,13 @@
         }]
       }, true);
 
-      // ===== 3. 小组综合得分（中上，较矮） =====
+      // ===== 3. 小组综合得分 =====
       const gs = ov.group_scores || [];
       initChart('chart-group-score').setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
         legend: { top: 0, itemWidth: 10, itemHeight: 8, textStyle: { fontSize: 10, color: '#cbd5e1' } },
-        grid: { left: 32, right: 8, top: 28, bottom: 22 },
+        grid: { left: 32, right: 8, top: 28, bottom: 22, containLabel: true },
         xAxis: { type: 'category', data: gs.map(x => x.name), axisLabel: { fontSize: 10, color: '#cbd5e1', interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         series: [
@@ -809,7 +813,7 @@
         ]
       }, true);
 
-      // ===== 4. 个人综合得分（中下，高） =====
+      // ===== 4. 个人综合得分 =====
       const ps = [...(ov.person_scores || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const psChart = setDynamicHeight('chart-person-score', ps.length, 22, 40, 380);
       psChart.setOption({
@@ -822,7 +826,7 @@
           return `${row.name || ''}（总分 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
         legend: { top: 0, textStyle: { fontSize: 10, color: '#cbd5e1' } },
-        grid: { left: 58, right: 42, top: 26, bottom: 8 },
+        grid: { left: 54, right: 40, top: 26, bottom: 8, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 }, splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         yAxis: { type: 'category', data: ps.map(x => x.name).reverse(), axisLabel: { fontSize: 9.5, color: '#cbd5e1' } },
         series: [
@@ -848,8 +852,8 @@
       initChart('chart-abs').setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
-        grid: { left: 40, right: 16, top: 22, bottom: 24 },
-        xAxis: { type: 'category', data: absMonths, axisLabel: { fontSize: 10.5, color: '#cbd5e1' } },
+        grid: { left: 46, right: 22, top: 28, bottom: 26, containLabel: true },
+        xAxis: { type: 'category', data: absMonths, axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         series: [{
           name: '人均绝对得分',
@@ -859,7 +863,7 @@
           lineStyle: { width: 2.6, color: '#38bdf8' },
           itemStyle: { color: '#38bdf8' },
           areaStyle: { opacity: 0.12 },
-          label: { show: true, position: 'top', fontSize: 10.5, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
+          label: { show: true, position: 'top', fontSize: 11, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
       }, true);
 
@@ -869,8 +873,8 @@
       initChart('chart-norm').setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
-        grid: { left: 40, right: 16, top: 24, bottom: 24 },
-        xAxis: { type: 'category', data: normMonths, axisLabel: { fontSize: 10.5, color: '#cbd5e1' } },
+        grid: { left: 46, right: 22, top: 28, bottom: 26, containLabel: true },
+        xAxis: { type: 'category', data: normMonths, axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         series: [{
           name: '人均绝对归一值',
@@ -880,11 +884,11 @@
           lineStyle: { width: 2.6, color: '#f472b6' },
           itemStyle: { color: '#f472b6' },
           areaStyle: { opacity: 0.12 },
-          label: { show: true, position: 'top', fontSize: 10.5, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
+          label: { show: true, position: 'top', fontSize: 11, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
       }, true);
 
-      // ===== 7. 月份环比工作情况：原汁原味表格 =====
+      // ===== 7. 月份环比原表 =====
       renderMomTable(data);
 
       // ===== 8. 需求离散程度 =====
@@ -892,7 +896,7 @@
       initChart('chart-daily-demand').setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
-        grid: { left: 40, right: 16, top: 24, bottom: 48 },
+        grid: { left: 40, right: 16, top: 24, bottom: 48, containLabel: true },
         xAxis: {
           type: 'category',
           data: dd.map(x => (x.date || '').slice(5)),
@@ -908,20 +912,20 @@
         }]
       }, true);
 
-      // ===== 9. 月度积分核算原则表 =====
+      // ===== 9. 核算原则表 =====
       renderRulesCard(data);
 
-      // ===== 分类台账 =====
-      renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C']);
-      renderPersonGradeStackTotal('chart-temp-person', data.temp?.person_grade, ['S', 'A', 'B', 'C']);
-      renderWorkDistStackTotal('chart-temp-dist', data.temp?.work_dist, '个人总和');
+      // ===== 独立台账看板（无滚动条，全部展开） =====
+      renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C'], false);
+      renderPersonGradeFull('chart-temp-person', data.temp?.person_grade, ['S', 'A', 'B', 'C']);
+      renderWorkDistFull('chart-temp-dist', data.temp?.work_dist, '个人总和');
 
-      renderGroupGradeGrouped('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D']);
-      renderPersonGradeStackTotal('chart-cycle-person', data.cycle?.person_grade, ['S', 'A', 'B', 'C', 'D']);
-      renderWorkDistStackTotal('chart-cycle-dist', data.cycle?.work_dist, '个人总和');
+      renderGroupGradeGrouped('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D'], false);
+      renderPersonGradeFull('chart-cycle-person', data.cycle?.person_grade, ['S', 'A', 'B', 'C', 'D']);
+      renderWorkDistFull('chart-cycle-dist', data.cycle?.work_dist, '个人总和');
 
       renderHfGroupGrouped('chart-hf-group', data.hf?.group_score);
-      renderHfPersonStackTotal('chart-hf-person', data.hf?.person_score);
+      renderHfPersonFull('chart-hf-person', data.hf?.person_score);
 
       // ===== 集团需求 =====
       const st = data.group?.source_type || [];
@@ -993,7 +997,7 @@
           return `${row.name}（合计 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
         legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 }, data: rqCats },
-        grid: { left: 115, right: 55, top: 40, bottom: 18 },
+        grid: { left: 115, right: 55, top: 40, bottom: 18, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: rq.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series: rqSeries
@@ -1009,7 +1013,7 @@
           const row = cr[cr.length - 1 - idx] || {};
           return `${row.name}<br/>数量：${fmtNum(row.count)}<br/>占比：${fmtRatio(row.ratio)}`;
         }),
-        grid: { left: 190, right: 85, top: 18, bottom: 18 },
+        grid: { left: 190, right: 85, top: 18, bottom: 18, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: cr.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series: [{
@@ -1041,7 +1045,7 @@
           const typical = row.typical ? `<br/>典型事项：${row.typical}` : '';
           return `<b>${row.name}</b><br/>条数：${fmtNum(row.count)}<br/>占比：${fmtRatio(row.ratio)}${typical}`;
         }),
-        grid: { left: 195, right: 85, top: 18, bottom: 18 },
+        grid: { left: 195, right: 85, top: 18, bottom: 18, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: ct.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series: [{
@@ -1063,7 +1067,7 @@
       }, true);
     }
 
-    // 月份环比：原汁原味表格（图4样式，>50% 环比黄色高亮，合并小组单元格，底部总计）
+    // 月份环比原表
     function renderMomTable(data) {
       const wrap = document.getElementById('mom-table-wrap');
       const mom = data.overview?.mom_table || [];
@@ -1075,7 +1079,6 @@
         return;
       }
 
-      // 计算每个小组的 rowspan
       const groupSpan = {};
       mom.forEach((row, idx) => {
         const g = row.group || '';
@@ -1087,10 +1090,7 @@
         const g = row.group || '';
         const isGroupStart = groupSpan[g] && groupSpan[g].start === idx;
         const span = groupSpan[g] ? groupSpan[g].count : 1;
-
-        const tdGroup = isGroupStart
-          ? `<td class="group-cell" rowspan="${span}">${g}</td>`
-          : '';
+        const tdGroup = isGroupStart ? `<td class="group-cell" rowspan="${span}">${g}</td>` : '';
 
         const cellTd = (score, momVal) => {
           const momStr = fmtMom(momVal);
@@ -1282,7 +1282,7 @@
       }
     }
 
-    // 竖向分组柱状图
+    // 竖向分组柱状图（台账页小组等级）
     function renderGroupGradeGrouped(id, list, grades) {
       const arr = list || [];
       const colors = ['#818cf8', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
@@ -1290,20 +1290,20 @@
       initChart(id).setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
-        legend: { top: 0, itemWidth: 11, itemHeight: 9, textStyle: { color: '#cbd5e1', fontSize: 10 } },
-        grid: { left: 34, right: 10, top: 34, bottom: 22 },
-        xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0 } },
+        legend: { top: 0, itemWidth: 12, itemHeight: 9, textStyle: { color: '#cbd5e1', fontSize: 11 } },
+        grid: { left: 38, right: 12, top: 40, bottom: 26, containLabel: true },
+        xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         series: grades.map((g, i) => ({
           name: g,
           type: 'bar',
-          barMaxWidth: isFive ? 9 : 12,
+          barMaxWidth: isFive ? 12 : 18,
           data: arr.map(x => x[g] || 0),
           itemStyle: { color: colors[i % colors.length] },
           label: {
             show: true,
             position: 'top',
-            fontSize: isFive ? 7 : 8,
+            fontSize: isFive ? 8.5 : 9.5,
             color: '#e2e8f0',
             rotate: isFive ? 45 : 30,
             distance: 2,
@@ -1313,11 +1313,11 @@
       }, true);
     }
 
-    // 个人等级分布横向堆叠
-    function renderPersonGradeStackTotal(id, list, grades) {
+    // 个人等级分布：无滚动条，动态撑开完整展示
+    function renderPersonGradeFull(id, list, grades) {
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const colors = ['#818cf8', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
-      const chart = setDynamicHeight(id, arr.length, 26, 60, 340);
+      const chart = setDynamicHeight(id, arr.length, 28, 80, 380);
       chart.setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis', params => {
@@ -1327,14 +1327,15 @@
           const lines = params.map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`).join('<br/>');
           return `${row.name || ''}（总和 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
-        legend: { top: 0, textStyle: { color: '#cbd5e1', fontSize: 10 } },
-        grid: { left: 64, right: 46, top: 28, bottom: 8 },
+        legend: { top: 0, textStyle: { color: '#cbd5e1', fontSize: 11 } },
+        grid: { left: 68, right: 52, top: 34, bottom: 14, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
-        yAxis: { type: 'category', data: arr.map(x => x.name).reverse(), axisLabel: { fontSize: 10, color: '#cbd5e1' } },
+        yAxis: { type: 'category', data: arr.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series: grades.map((g, i) => ({
           name: g,
           type: 'bar',
           stack: 'total',
+          barMaxWidth: 20,
           data: arr.map(x => x[g] || 0).reverse(),
           itemStyle: { color: colors[i % colors.length] },
           label: i === grades.length - 1 ? {
@@ -1342,7 +1343,7 @@
             position: 'right',
             color: '#f87171',
             fontWeight: 'bold',
-            fontSize: 10.5,
+            fontSize: 11.5,
             formatter: p => {
               const row = arr[arr.length - 1 - p.dataIndex];
               return row ? fmtNum(row.total) : '';
@@ -1352,15 +1353,15 @@
       }, true);
     }
 
-    // 工作分布横向堆叠
-    function renderWorkDistStackTotal(id, list, totalKey = '个人总和') {
+    // 工作分布：无滚动条，动态撑开完整展示
+    function renderWorkDistFull(id, list, totalKey = '个人总和') {
       const arr = [...(list || [])].sort((a, b) => (b[totalKey] || 0) - (a[totalKey] || 0));
       if (!arr.length) {
         initChart(id).setOption({ backgroundColor: 'transparent', series: [] }, true);
         return;
       }
       const keys = Object.keys(arr[0]).filter(k => k !== 'group' && k !== 'member' && k !== totalKey);
-      const chart = setDynamicHeight(id, arr.length, 24, 70, 340);
+      const chart = setDynamicHeight(id, arr.length, 28, 90, 380);
       chart.setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis', params => {
@@ -1371,21 +1372,22 @@
             .map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`).join('<br/>');
           return `${row.member || ''}（合计 ${fmtNum(row[totalKey])}）<br/>${lines}`;
         }),
-        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 } },
-        grid: { left: 64, right: 46, top: 32, bottom: 8 },
+        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 } },
+        grid: { left: 68, right: 52, top: 40, bottom: 14, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
-        yAxis: { type: 'category', data: arr.map(x => x.member).reverse(), axisLabel: { fontSize: 10, color: '#cbd5e1' } },
+        yAxis: { type: 'category', data: arr.map(x => x.member).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series: keys.map((k, i) => ({
           name: k,
           type: 'bar',
           stack: 'total',
+          barMaxWidth: 20,
           data: arr.map(x => x[k] || 0).reverse(),
           label: i === keys.length - 1 ? {
             show: true,
             position: 'right',
             color: '#f87171',
             fontWeight: 'bold',
-            fontSize: 10.5,
+            fontSize: 11.5,
             formatter: p => {
               const row = arr[arr.length - 1 - p.dataIndex];
               return row ? fmtNum(row[totalKey]) : '';
@@ -1403,13 +1405,13 @@
       const series = scoreKeys.map((k, i) => ({
         name: k,
         type: 'bar',
-        barMaxWidth: 10,
+        barMaxWidth: 12,
         data: arr.map(x => Number((x.scores || {})[k] || 0)),
         itemStyle: { color: colors[i % colors.length] },
         label: {
           show: true,
           position: 'top',
-          fontSize: 7,
+          fontSize: 8,
           color: '#e2e8f0',
           rotate: 45,
           formatter: p => p.value ? fmtNum(p.value) : ''
@@ -1428,7 +1430,7 @@
           position: 'top',
           color: '#f87171',
           fontWeight: 'bold',
-          fontSize: 10,
+          fontSize: 11,
           formatter: p => fmtNum(arr[p.dataIndex]?.total || p.value)
         }
       });
@@ -1444,24 +1446,25 @@
             .join('<br/>');
           return `${row.name || ''}（小组总分 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
-        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 }, data: scoreKeys },
-        grid: { left: 40, right: 10, top: 42, bottom: 22 },
-        xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 10, interval: 0 } },
+        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 }, data: scoreKeys },
+        grid: { left: 48, right: 14, top: 46, bottom: 26, containLabel: true },
+        xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         series
       }, true);
     }
 
-    // 高频个人横向堆叠
-    function renderHfPersonStackTotal(id, list) {
+    // 高频个人横向堆叠：无滚动条，动态撑开完整展示
+    function renderHfPersonFull(id, list) {
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const scoreKeys = Array.from(new Set(arr.flatMap(x => Object.keys(x.scores || {}))));
       const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#ec4899', '#84cc16'];
-      const chart = setDynamicHeight(id, arr.length, 26, 60, 340);
+      const chart = setDynamicHeight(id, arr.length, 28, 80, 380);
       const series = scoreKeys.map((k, i) => ({
         name: k,
         type: 'bar',
         stack: 'total',
+        barMaxWidth: 20,
         data: arr.map(x => Number((x.scores || {})[k] || 0)).reverse(),
         itemStyle: { color: colors[i % colors.length] },
         label: { show: false }
@@ -1479,7 +1482,7 @@
           position: 'right',
           color: '#f87171',
           fontWeight: 'bold',
-          fontSize: 10.5,
+          fontSize: 11.5,
           formatter: p => {
             const row = arr[arr.length - 1 - p.dataIndex];
             return row ? fmtNum(row.total) : '';
@@ -1498,10 +1501,10 @@
             .join('<br/>');
           return `${row.name || ''}（个人得分 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
-        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10 }, data: scoreKeys },
-        grid: { left: 72, right: 52, top: 28, bottom: 8 },
+        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 }, data: scoreKeys },
+        grid: { left: 78, right: 56, top: 34, bottom: 14, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
-        yAxis: { type: 'category', data: arr.map(x => x.name).reverse(), axisLabel: { fontSize: 10, color: '#cbd5e1' } },
+        yAxis: { type: 'category', data: arr.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series
       }, true);
     }
