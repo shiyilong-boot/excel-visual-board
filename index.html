@@ -129,7 +129,7 @@
     .card-dispersion .chart { height: 210px; min-height: 210px; }
     .card-norm .chart { height: 160px; min-height: 160px; }
 
-    /* ========== 分类台账：三大主题区块 ========== */
+    /* 分类台账三大主题区块 */
     .ledger-block {
       --accent: #38bdf8;
       background: linear-gradient(180deg, rgba(22, 34, 56, 0.96) 0%, #101a2e 100%);
@@ -230,6 +230,27 @@
     }
     .hf-person-card { grid-column: 2 / span 2; }
 
+    /* 集团需求：上2下2 四卡片布局 */
+    .group-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    .group-card {
+      height: 460px;
+    }
+    .group-card .chart-scroll {
+      flex: 1;
+      min-height: 0;
+    }
+    .group-card .chart {
+      min-height: 390px;
+    }
+    #chart-source-type {
+      height: 390px;
+    }
+
     @media (max-width: 1100px) {
       .overview-grid { grid-template-columns: 1fr; }
       .center-top { grid-template-columns: 1fr; }
@@ -243,6 +264,8 @@
       }
       .hf-person-card { grid-column: auto; }
       .ledger-row .card { height: 290px; }
+      .group-grid { grid-template-columns: 1fr; }
+      .group-card { height: auto; min-height: 400px; }
     }
   </style>
 </head>
@@ -315,9 +338,8 @@
       </div>
     </section>
 
-    <!-- 分类台账看板：保留三大分类区块，图表恢复柱状图形式 -->
+    <!-- 分类台账看板 -->
     <section id="tab-ledger" class="section">
-      <!-- 01 临时工作 -->
       <div class="ledger-block block-temp">
         <div class="block-header">
           <div class="block-title-wrap">
@@ -348,7 +370,6 @@
         </div>
       </div>
 
-      <!-- 02 周期工作 -->
       <div class="ledger-block block-cycle">
         <div class="block-header">
           <div class="block-title-wrap">
@@ -379,7 +400,6 @@
         </div>
       </div>
 
-      <!-- 03 高频工作 -->
       <div class="ledger-block block-hf">
         <div class="block-header">
           <div class="block-title-wrap">
@@ -405,12 +425,33 @@
       </div>
     </section>
 
-    <!-- 集团需求 -->
+    <!-- 集团需求：上2下2 四卡片 -->
     <section id="tab-group" class="section">
-      <div class="grid grid-2">
-        <div class="card"><h2>需求来源类型占比</h2><div class="chart-scroll"><div id="chart-source-type" class="chart" style="height:360px;"></div></div></div>
-        <div class="card"><h2>需求方需求量（全部）</h2><div class="chart-scroll" style="max-height:620px;"><div id="chart-requester" class="chart"></div></div></div>
-        <div class="card"><h2>需求内容占比（全部）</h2><div class="chart-scroll" style="max-height:620px;"><div id="chart-content-ratio" class="chart"></div></div></div>
+      <div class="group-grid">
+        <div class="card group-card">
+          <h2>需求来源类型占比</h2>
+          <div class="chart-scroll">
+            <div id="chart-source-type" class="chart"></div>
+          </div>
+        </div>
+        <div class="card group-card">
+          <h2>需求方需求量（全部）</h2>
+          <div class="chart-scroll">
+            <div id="chart-requester" class="chart"></div>
+          </div>
+        </div>
+        <div class="card group-card">
+          <h2>需求内容占比（全部）</h2>
+          <div class="chart-scroll">
+            <div id="chart-content-ratio" class="chart"></div>
+          </div>
+        </div>
+        <div class="card group-card">
+          <h2>应急响应类型分析</h2>
+          <div class="chart-scroll">
+            <div id="chart-content-type" class="chart"></div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -425,6 +466,14 @@
       return String(Number(n.toFixed(2)));
     }
 
+    function fmtRatio(v) {
+      if (v === null || v === undefined || isNaN(v)) return '';
+      const n = Number(v);
+      // 兼容 Excel 存储为 0.628 或 62.8 两种情况
+      if (n > 1.5) return n.toFixed(1) + '%';
+      return (n * 100).toFixed(1) + '%';
+    }
+
     function makeTooltip(trigger = 'axis', formatter) {
       const cfg = {
         trigger,
@@ -436,7 +485,7 @@
         padding: [8, 10],
         textStyle: { color: '#e2e8f0', fontSize: 12 },
         extraCssText:
-          'z-index: 99999; max-width: 360px; max-height: 65vh; overflow-y: auto; ' +
+          'z-index: 99999; max-width: 380px; max-height: 65vh; overflow-y: auto; ' +
           'white-space: normal; word-break: break-word; pointer-events: none; ' +
           'box-shadow: 0 8px 24px rgba(0,0,0,0.45); border-radius: 6px;'
       };
@@ -456,7 +505,7 @@
       return charts[id];
     }
 
-    function setDynamicHeight(id, count, rowHeight = 28, extra = 80, minHeight = 320) {
+    function setDynamicHeight(id, count, rowHeight = 28, extra = 70, minHeight = 360) {
       const el = document.getElementById(id);
       const h = Math.max(minHeight, count * rowHeight + extra);
       el.style.height = h + 'px';
@@ -724,52 +773,72 @@
         }]
       });
 
-      // ===== 01 临时工作：柱状图 + 堆叠条 =====
+      // ===== 分类台账 =====
       renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C']);
       renderPersonGradeStackTotal('chart-temp-person', data.temp?.person_grade, ['S', 'A', 'B', 'C']);
       renderWorkDistStackTotal('chart-temp-dist', data.temp?.work_dist, '个人总和');
 
-      // ===== 02 周期工作：柱状图 + 堆叠条 =====
       renderGroupGradeGrouped('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D']);
       renderPersonGradeStackTotal('chart-cycle-person', data.cycle?.person_grade, ['S', 'A', 'B', 'C', 'D']);
       renderWorkDistStackTotal('chart-cycle-dist', data.cycle?.work_dist, '个人总和');
 
-      // ===== 03 高频工作：竖向柱状图 + 横向堆叠条 =====
       renderHfGroupGrouped('chart-hf-group', data.hf?.group_score);
       renderHfPersonStackTotal('chart-hf-person', data.hf?.person_score);
 
-      // ===== 集团需求 =====
+      // ===== 集团需求（上2下2） =====
+      // 左上：需求来源类型占比
       const st = data.group?.source_type || [];
       initChart('chart-source-type').setOption({
         backgroundColor: 'transparent',
-        tooltip: makeTooltip('item', '{b}: {c} ({d}%)'),
-        legend: { bottom: 0, textStyle: { color: '#cbd5e1' } },
+        tooltip: makeTooltip('item', p => {
+          const row = st[p.dataIndex] || {};
+          return `${p.name}<br/>数量：${fmtNum(row.count)}<br/>占比：${fmtRatio(row.ratio)}`;
+        }),
+        legend: { bottom: 0, textStyle: { color: '#cbd5e1', fontSize: 11 } },
         series: [{
-          type: 'pie', radius: ['38%', '65%'],
+          type: 'pie',
+          radius: ['38%', '65%'],
+          center: ['50%', '46%'],
           data: st.map(x => ({ name: x.name, value: x.count })),
-          label: { show: true, color: '#e2e8f0', formatter: p => `${p.name}\n${fmtNum(p.value)} (${p.percent}%)` }
+          label: {
+            show: true,
+            color: '#e2e8f0',
+            fontSize: 11,
+            formatter: p => `${p.name}\n${fmtNum(p.value)} (${p.percent}%)`
+          }
         }]
       });
 
+      // 右上：需求方需求量（全部）
       const rq = [...(data.group?.requester || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
-      const rqChart = setDynamicHeight('chart-requester', rq.length, 28, 76, 340);
+      const rqChart = setDynamicHeight('chart-requester', rq.length, 28, 70, 380);
       rqChart.setOption({
         backgroundColor: 'transparent',
-        tooltip: makeTooltip('axis'),
-        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1' } },
-        grid: { left: 130, right: 50, top: 42, bottom: 18 },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = rq[rq.length - 1 - idx] || {};
+          const lines = params
+            .filter(it => it.value)
+            .map(it => `${it.marker}${it.seriesName}: ${fmtNum(it.value)}`)
+            .join('<br/>');
+          return `${row.name}（合计 ${fmtNum(row.total)}）<br/>${lines}`;
+        }),
+        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 } },
+        grid: { left: 115, right: 55, top: 40, bottom: 18 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: rq.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series: [
-          { name: '应急', type: 'bar', stack: 'total', data: rq.map(x => x.emergency).reverse(), label: { show: false } },
-          { name: '短信涉诈', type: 'bar', stack: 'total', data: rq.map(x => x.sms_fraud).reverse(), label: { show: false } },
-          { name: '系统测试', type: 'bar', stack: 'total', data: rq.map(x => x.system_test).reverse(), label: { show: false } },
-          { name: '项目管理', type: 'bar', stack: 'total', data: rq.map(x => x.project).reverse(), label: { show: false } },
-          { name: '标准策略', type: 'bar', stack: 'total', data: rq.map(x => x.standard).reverse(), label: { show: false } },
-          { name: '报告', type: 'bar', stack: 'total', data: rq.map(x => x.report).reverse(), label: { show: false } },
-          { name: '账号', type: 'bar', stack: 'total', data: rq.map(x => x.account).reverse(), label: { show: false } },
+          { name: '应急', type: 'bar', stack: 'total', data: rq.map(x => x.emergency).reverse(), itemStyle: { color: '#3b82f6' }, label: { show: false } },
+          { name: '短信涉诈', type: 'bar', stack: 'total', data: rq.map(x => x.sms_fraud).reverse(), itemStyle: { color: '#10b981' }, label: { show: false } },
+          { name: '系统测试', type: 'bar', stack: 'total', data: rq.map(x => x.system_test).reverse(), itemStyle: { color: '#f59e0b' }, label: { show: false } },
+          { name: '项目管理', type: 'bar', stack: 'total', data: rq.map(x => x.project).reverse(), itemStyle: { color: '#ef4444' }, label: { show: false } },
+          { name: '标准策略', type: 'bar', stack: 'total', data: rq.map(x => x.standard).reverse(), itemStyle: { color: '#06b6d4' }, label: { show: false } },
+          { name: '报告', type: 'bar', stack: 'total', data: rq.map(x => x.report).reverse(), itemStyle: { color: '#a855f7' }, label: { show: false } },
+          { name: '账号', type: 'bar', stack: 'total', data: rq.map(x => x.account).reverse(), itemStyle: { color: '#f97316' }, label: { show: false } },
           {
             name: '白名单', type: 'bar', stack: 'total', data: rq.map(x => x.whitelist).reverse(),
+            itemStyle: { color: '#84cc16' },
             label: {
               show: true, position: 'right', color: '#f87171', fontWeight: 'bold', fontSize: 11,
               formatter: p => {
@@ -781,24 +850,73 @@
         ]
       });
 
+      // 左下：需求内容占比（全部）——修复列映射后的真实数据
       const cr = [...(data.group?.content_ratio || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
-      const crChart = setDynamicHeight('chart-content-ratio', cr.length, 26, 76, 340);
+      const crChart = setDynamicHeight('chart-content-ratio', cr.length, 28, 70, 380);
       crChart.setOption({
         backgroundColor: 'transparent',
-        tooltip: makeTooltip('axis'),
-        grid: { left: 175, right: 55, top: 18, bottom: 18 },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = cr[cr.length - 1 - idx] || {};
+          return `${row.name}<br/>数量：${fmtNum(row.count)}<br/>占比：${fmtRatio(row.ratio)}`;
+        }),
+        grid: { left: 190, right: 85, top: 18, bottom: 18 },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: { type: 'category', data: cr.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
         series: [{
-          name: '数量', type: 'bar',
+          name: '数量',
+          type: 'bar',
           data: cr.map(x => x.count).reverse(),
           itemStyle: { color: '#f59e0b' },
-          label: { show: true, position: 'right', fontSize: 10, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
+          label: {
+            show: true,
+            position: 'right',
+            fontSize: 10,
+            color: '#e2e8f0',
+            formatter: p => {
+              const row = cr[cr.length - 1 - p.dataIndex];
+              return `${fmtNum(p.value)}${row ? ' (' + fmtRatio(row.ratio) + ')' : ''}`;
+            }
+          }
+        }]
+      });
+
+      // 右下：应急响应类型分析
+      const ct = [...(data.group?.content_type || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
+      const ctChart = setDynamicHeight('chart-content-type', ct.length, 30, 70, 380);
+      ctChart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const idx = params[0].dataIndex;
+          const row = ct[ct.length - 1 - idx] || {};
+          const typical = row.typical ? `<br/>典型事项：${row.typical}` : '';
+          return `<b>${row.name}</b><br/>条数：${fmtNum(row.count)}<br/>占比：${fmtRatio(row.ratio)}${typical}`;
+        }),
+        grid: { left: 195, right: 85, top: 18, bottom: 18 },
+        xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
+        yAxis: { type: 'category', data: ct.map(x => x.name).reverse(), axisLabel: { fontSize: 11, color: '#cbd5e1' } },
+        series: [{
+          name: '条数',
+          type: 'bar',
+          data: ct.map(x => x.count).reverse(),
+          itemStyle: { color: '#38bdf8' },
+          label: {
+            show: true,
+            position: 'right',
+            fontSize: 10,
+            color: '#e2e8f0',
+            formatter: p => {
+              const row = ct[ct.length - 1 - p.dataIndex];
+              return `${fmtNum(p.value)}${row ? ' (' + fmtRatio(row.ratio) + ')' : ''}`;
+            }
+          }
         }]
       });
     }
 
-    // 竖向分组柱状图：数值标在柱顶
+    // 竖向分组柱状图
     function renderGroupGradeGrouped(id, list, grades) {
       const arr = list || [];
       const colors = ['#818cf8', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
@@ -829,7 +947,7 @@
       });
     }
 
-    // 横向堆叠：右侧显示个人总和
+    // 个人等级分布横向堆叠
     function renderPersonGradeStackTotal(id, list, grades) {
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const colors = ['#818cf8', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
@@ -868,7 +986,7 @@
       });
     }
 
-    // 工作分布横向堆叠：右侧显示个人合计
+    // 工作分布横向堆叠
     function renderWorkDistStackTotal(id, list, totalKey = '个人总和') {
       const arr = [...(list || [])].sort((a, b) => (b[totalKey] || 0) - (a[totalKey] || 0));
       if (!arr.length) return;
@@ -910,7 +1028,7 @@
       });
     }
 
-    // 高频小组得分：竖向分组柱状图，动态读取所有得分列
+    // 高频小组竖向分组柱
     function renderHfGroupGrouped(id, list) {
       const arr = list || [];
       const scoreKeys = Array.from(new Set(arr.flatMap(x => Object.keys(x.scores || {}))));
@@ -930,14 +1048,10 @@
           formatter: p => p.value ? fmtNum(p.value) : ''
         }
       }));
-      // 柱顶附加小组总分显示（不进入图例）
       series.push({
         name: '__total__',
         type: 'line',
-        data: arr.map((x, idx) => {
-          const sum = scoreKeys.reduce((s, k) => s + Number((x.scores || {})[k] || 0), 0);
-          return sum;
-        }),
+        data: arr.map(x => scoreKeys.reduce((s, k) => s + Number((x.scores || {})[k] || 0), 0)),
         symbol: 'none',
         lineStyle: { opacity: 0 },
         silent: true,
@@ -976,7 +1090,7 @@
       });
     }
 
-    // 高频个人得分：横向堆叠条，右侧显示个人得分
+    // 高频个人横向堆叠
     function renderHfPersonStackTotal(id, list) {
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const scoreKeys = Array.from(new Set(arr.flatMap(x => Object.keys(x.scores || {}))));
