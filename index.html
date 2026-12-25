@@ -102,7 +102,7 @@
     .chart-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
     .chart-scroll::-webkit-scrollbar-track { background: #0f172a; }
 
-    /* ========== 总览：1080p 两页排版 ========== */
+    /* ========== 总览：1080p 两页排版（第一页按图2） ========== */
     .overview-page {
       display: grid;
       gap: 12px;
@@ -112,8 +112,9 @@
       margin-bottom: 18px;
     }
 
+    /* 图2：左窄列、中宽列、右中列 */
     .page-one {
-      grid-template-columns: minmax(280px, 1.08fr) minmax(280px, 1.15fr) minmax(420px, 1.75fr);
+      grid-template-columns: minmax(270px, 1.02fr) minmax(430px, 1.85fr) minmax(290px, 1.18fr);
     }
     .col-box {
       display: flex;
@@ -123,15 +124,16 @@
       min-height: 0;
       height: 100%;
     }
-    .col-left .card-attendance { flex: 0 0 34%; min-height: 0; }
+    .col-left .card-attendance { flex: 0 0 36%; min-height: 0; }
     .col-left .card-work47 { flex: 1; min-height: 0; }
 
-    .col-center .card-group-score { flex: 0 0 34%; min-height: 0; }
-    .col-center .card-person-score { flex: 1; min-height: 0; }
+    /* 中列：人均绝对得分、人均绝对归一值各占 50% */
+    .col-center .card-abs { flex: 1 1 0; min-height: 0; }
+    .col-center .card-norm { flex: 1 1 0; min-height: 0; }
 
-    /* 右侧两图高度严格一致 50/50 */
-    .col-right .card-abs { flex: 1 1 0; min-height: 0; }
-    .col-right .card-norm { flex: 1 1 0; min-height: 0; }
+    /* 右列：上小组综合得分（矮），下个人综合得分（高） */
+    .col-right .card-group-score { flex: 0 0 31%; min-height: 0; }
+    .col-right .card-person-score { flex: 1; min-height: 0; }
 
     /* 第二页 */
     .page-two {
@@ -310,7 +312,7 @@
       font-size: 11.5px;
     }
 
-    /* ========== 独立三类台账页面（按图2-图4的1080p排版） ========== */
+    /* ========== 独立三类台账页面 ========== */
     .ledger-block {
       --accent: #38bdf8;
       background: linear-gradient(180deg, rgba(22, 34, 56, 0.96) 0%, #101a2e 100%);
@@ -343,7 +345,7 @@
     }
     .block-title { font-size: 17px; font-weight: 700; color: #f8fafc; margin: 0; }
 
-    /* 顶部通栏（小组分析）：左表+右柱图 */
+    /* 顶部通栏：左表+右柱图，严格等高 */
     .ledger-top-card {
       width: 100%;
       background: #142036;
@@ -371,18 +373,28 @@
     }
     .top-split {
       display: grid;
-      grid-template-columns: minmax(420px, 1.1fr) minmax(480px, 1.25fr);
+      grid-template-columns: minmax(360px, 1.08fr) minmax(430px, 1.22fr);
       gap: 16px;
       align-items: stretch;
+      min-height: 255px;
     }
-    .top-split .chart-box {
-      min-height: 240px;
+    .top-table-box {
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .top-split .chart-box {
+      height: 255px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
     }
     .top-split .chart-box .chart {
       flex: 1;
-      min-height: 225px;
+      width: 100%;
+      min-height: 235px;
     }
 
     /* 下方两列（个人等级 + 工作分布），全部展开无滚动条 */
@@ -422,15 +434,15 @@
       background: var(--accent);
     }
 
-    /* 台账表格（图4样式） */
+    /* 台账表格（去掉多余滚动条，与右侧柱图高度匹配） */
     .grade-table-wrap {
       width: 100%;
       overflow-x: auto;
-      border-top: 1px solid rgba(148, 163, 184, 0.14);
-      padding-top: 8px;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    .grade-table-wrap::-webkit-scrollbar { height: 6px; }
-    .grade-table-wrap::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+    .grade-table-wrap::-webkit-scrollbar { display: none; }
     .grade-table {
       width: 100%;
       border-collapse: collapse;
@@ -469,13 +481,13 @@
       font-weight: 600;
     }
     .group-summary {
-      margin-top: 8px;
+      margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
     .group-summary span {
-      font-size: 11.5px;
+      font-size: 11px;
       padding: 3px 8px;
       border-radius: 6px;
       background: rgba(30, 41, 59, 0.75);
@@ -506,12 +518,13 @@
       .col-box { height: auto; }
       .col-left .card-attendance,
       .col-left .card-work47,
-      .col-center .card-group-score,
-      .col-center .card-person-score,
-      .col-right .card-abs,
-      .col-right .card-norm { height: 340px; flex: none; }
+      .col-center .card-abs,
+      .col-center .card-norm,
+      .col-right .card-group-score,
+      .col-right .card-person-score { height: 340px; flex: none; }
       .page-two .card { height: 340px; }
       .top-split { grid-template-columns: 1fr; }
+      .top-split .chart-box { height: 260px; }
       .ledger-bottom-two { grid-template-columns: 1fr; }
       .group-grid { grid-template-columns: 1fr; }
       .group-card { height: auto; min-height: 380px; }
@@ -537,15 +550,16 @@
   <main>
     <div id="warning-banner" class="warning-banner"></div>
 
-    <!-- ================= 总览 ================= -->
+    <!-- ================= 总览（第一页按图2） ================= -->
     <section id="tab-overview" class="section active">
       <div class="overview-page page-one">
+        <!-- 左列：出勤 + 47项 -->
         <div class="col-box col-left">
           <div class="card card-attendance">
             <h2>小组出勤统计图表</h2>
             <div class="att-badge-row" id="att-badges"></div>
             <div class="chart-scroll">
-              <div id="chart-attendance" class="chart" style="height:100%; min-height:140px;"></div>
+              <div id="chart-attendance" class="chart" style="height:100%; min-height:130px;"></div>
             </div>
           </div>
           <div class="card card-work47">
@@ -556,32 +570,34 @@
           </div>
         </div>
 
+        <!-- 中列（最宽）：人均绝对得分 + 人均绝对归一值 -->
         <div class="col-box col-center">
+          <div class="card card-abs">
+            <h2>人均绝对得分图表</h2>
+            <div class="chart-scroll">
+              <div id="chart-abs" class="chart" style="height:100%; min-height:180px;"></div>
+            </div>
+          </div>
+          <div class="card card-norm">
+            <h2>人均绝对归一值图表</h2>
+            <div class="chart-scroll">
+              <div id="chart-norm" class="chart" style="height:100%; min-height:180px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右列：上小组综合得分（矮）+ 下个人综合得分（高） -->
+        <div class="col-box col-right">
           <div class="card card-group-score">
             <h2>小组综合得分图表</h2>
             <div class="chart-scroll">
-              <div id="chart-group-score" class="chart" style="height:100%; min-height:130px;"></div>
+              <div id="chart-group-score" class="chart" style="height:100%; min-height:120px;"></div>
             </div>
           </div>
           <div class="card card-person-score">
             <h2>个人综合得分图表</h2>
             <div class="chart-scroll">
               <div id="chart-person-score" class="chart"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-box col-right">
-          <div class="card card-abs">
-            <h2>人均绝对得分图表</h2>
-            <div class="chart-scroll">
-              <div id="chart-abs" class="chart" style="height:100%; min-height:140px;"></div>
-            </div>
-          </div>
-          <div class="card card-norm">
-            <h2>人均绝对归一值图表</h2>
-            <div class="chart-scroll">
-              <div id="chart-norm" class="chart" style="height:100%; min-height:140px;"></div>
             </div>
           </div>
         </div>
@@ -605,7 +621,7 @@
       </div>
     </section>
 
-    <!-- ================= 临时台账（图2排版：上通栏小组 + 下左右个人/分布） ================= -->
+    <!-- ================= 临时台账 ================= -->
     <section id="tab-temp" class="section">
       <div class="ledger-block block-temp">
         <div class="block-header">
@@ -615,18 +631,16 @@
           </div>
         </div>
 
-        <!-- 顶部通栏：小组等级分布 -->
         <div class="ledger-top-card">
           <h2>临时工作小组 S/A/B/C 等级分布及得分情况分析</h2>
           <div class="top-split">
-            <div id="table-temp-group" class="grade-table-wrap" style="border-top:none; padding-top:0;"></div>
+            <div id="table-temp-group" class="top-table-box"></div>
             <div class="chart-box">
               <div id="chart-temp-group" class="chart"></div>
             </div>
           </div>
         </div>
 
-        <!-- 下方两列：个人等级 + 工作分布 -->
         <div class="ledger-bottom-two">
           <div class="ledger-card">
             <h2>个人 S/A/B/C 等级分布及得分情况</h2>
@@ -640,7 +654,7 @@
       </div>
     </section>
 
-    <!-- ================= 周期台账（图3排版：上通栏小组 + 下左右个人/分布） ================= -->
+    <!-- ================= 周期台账 ================= -->
     <section id="tab-cycle" class="section">
       <div class="ledger-block block-cycle">
         <div class="block-header">
@@ -650,18 +664,16 @@
           </div>
         </div>
 
-        <!-- 顶部通栏：小组等级分布 -->
         <div class="ledger-top-card">
           <h2>周期工作小组 S/A/B/C/D 等级分布及得分情况分析</h2>
           <div class="top-split">
-            <div id="table-cycle-group" class="grade-table-wrap" style="border-top:none; padding-top:0;"></div>
+            <div id="table-cycle-group" class="top-table-box"></div>
             <div class="chart-box">
               <div id="chart-cycle-group" class="chart"></div>
             </div>
           </div>
         </div>
 
-        <!-- 下方两列：个人等级 + 工作分布 -->
         <div class="ledger-bottom-two">
           <div class="ledger-card">
             <h2>个人 S/A/B/C/D 等级分布及得分情况</h2>
@@ -675,7 +687,7 @@
       </div>
     </section>
 
-    <!-- ================= 高频台账（图4排版：上通栏小组 + 下通栏个人） ================= -->
+    <!-- ================= 高频台账 ================= -->
     <section id="tab-hf" class="section">
       <div class="ledger-block block-hf">
         <div class="block-header">
@@ -685,18 +697,16 @@
           </div>
         </div>
 
-        <!-- 顶部通栏：高频小组得分 -->
         <div class="ledger-top-card">
           <h2>高频工作小组得分</h2>
           <div class="top-split">
-            <div id="table-hf-group" class="grade-table-wrap" style="border-top:none; padding-top:0;"></div>
+            <div id="table-hf-group" class="top-table-box"></div>
             <div class="chart-box">
               <div id="chart-hf-group" class="chart"></div>
             </div>
           </div>
         </div>
 
-        <!-- 下方通栏：高频个人得分 -->
         <div class="ledger-bottom-full">
           <div class="ledger-card">
             <h2>高频工作个人得分</h2>
@@ -896,7 +906,7 @@
         }]
       }, true);
 
-      // ===== 2. 47项工作落地执行（修复挤压截断） =====
+      // ===== 2. 47项工作 =====
       const w47 = [...(ov.work_47 || [])].sort((a, b) => (b.count || 0) - (a.count || 0));
       const w47Chart = setDynamicHeight('chart-work47', w47.length, 21, 28, 420);
       w47Chart.setOption({
@@ -933,25 +943,25 @@
         }]
       }, true);
 
-      // ===== 3. 小组综合得分 =====
+      // ===== 3. 小组综合得分（右列上方，较矮） =====
       const gs = ov.group_scores || [];
       initChart('chart-group-score').setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
         legend: { top: 0, itemWidth: 10, itemHeight: 8, textStyle: { fontSize: 10, color: '#cbd5e1' } },
-        grid: { left: 8, right: 10, top: 28, bottom: 20, containLabel: true },
+        grid: { left: 8, right: 10, top: 26, bottom: 18, containLabel: true },
         xAxis: { type: 'category', data: gs.map(x => x.name), axisLabel: { fontSize: 10, color: '#cbd5e1', interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         series: [
-          { name: '临时', type: 'bar', barMaxWidth: 16, data: gs.map(x => x.temp), itemStyle: { color: '#3b82f6' }, label: { show: true, position: 'top', fontSize: 8.5, color: '#e2e8f0', formatter: p => fmtNum(p.value) } },
-          { name: '周期', type: 'bar', barMaxWidth: 16, data: gs.map(x => x.cycle), itemStyle: { color: '#60a5fa' }, label: { show: true, position: 'top', fontSize: 8.5, color: '#e2e8f0', formatter: p => fmtNum(p.value) } },
-          { name: '高频', type: 'bar', barMaxWidth: 16, data: gs.map(x => x.hf), itemStyle: { color: '#ef4444' }, label: { show: true, position: 'top', fontSize: 8.5, color: '#e2e8f0', formatter: p => fmtNum(p.value) } }
+          { name: '临时', type: 'bar', barMaxWidth: 14, data: gs.map(x => x.temp), itemStyle: { color: '#3b82f6' }, label: { show: true, position: 'top', fontSize: 8, color: '#e2e8f0', formatter: p => fmtNum(p.value) } },
+          { name: '周期', type: 'bar', barMaxWidth: 14, data: gs.map(x => x.cycle), itemStyle: { color: '#60a5fa' }, label: { show: true, position: 'top', fontSize: 8, color: '#e2e8f0', formatter: p => fmtNum(p.value) } },
+          { name: '高频', type: 'bar', barMaxWidth: 14, data: gs.map(x => x.hf), itemStyle: { color: '#ef4444' }, label: { show: true, position: 'top', fontSize: 8, color: '#e2e8f0', formatter: p => fmtNum(p.value) } }
         ]
       }, true);
 
-      // ===== 4. 个人综合得分 =====
+      // ===== 4. 个人综合得分（右列下方，高） =====
       const ps = [...(ov.person_scores || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
-      const psChart = setDynamicHeight('chart-person-score', ps.length, 22, 40, 380);
+      const psChart = setDynamicHeight('chart-person-score', ps.length, 21, 40, 420);
       psChart.setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis', params => {
@@ -962,7 +972,7 @@
           return `${row.name || ''}（总分 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
         legend: { top: 0, textStyle: { fontSize: 10, color: '#cbd5e1' } },
-        grid: { left: 8, right: 42, top: 26, bottom: 8, containLabel: true },
+        grid: { left: 8, right: 42, top: 24, bottom: 8, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 }, splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         yAxis: { type: 'category', data: ps.map(x => x.name).reverse(), axisLabel: { fontSize: 9.5, color: '#cbd5e1' } },
         series: [
@@ -982,45 +992,45 @@
         ]
       }, true);
 
-      // ===== 5. 人均绝对得分 =====
+      // ===== 5. 人均绝对得分（中列上方） =====
       const absObj = ov.monthly_trend?.abs || {};
       const absMonths = Object.keys(absObj);
       initChart('chart-abs').setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
-        grid: { left: 10, right: 22, top: 26, bottom: 22, containLabel: true },
-        xAxis: { type: 'category', data: absMonths, axisLabel: { fontSize: 11, color: '#cbd5e1' } },
+        grid: { left: 16, right: 28, top: 34, bottom: 28, containLabel: true },
+        xAxis: { type: 'category', data: absMonths, axisLabel: { fontSize: 12, color: '#cbd5e1' } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         series: [{
           name: '人均绝对得分',
           type: 'line',
           smooth: true,
           data: absMonths.map(m => absObj[m]),
-          lineStyle: { width: 2.6, color: '#38bdf8' },
+          lineStyle: { width: 2.8, color: '#38bdf8' },
           itemStyle: { color: '#38bdf8' },
           areaStyle: { opacity: 0.12 },
-          label: { show: true, position: 'top', fontSize: 11, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
+          label: { show: true, position: 'top', fontSize: 12, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
       }, true);
 
-      // ===== 6. 人均绝对归一值 =====
+      // ===== 6. 人均绝对归一值（中列下方） =====
       const normObj = ov.monthly_trend?.norm || {};
       const normMonths = Object.keys(normObj);
       initChart('chart-norm').setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
-        grid: { left: 10, right: 22, top: 26, bottom: 22, containLabel: true },
-        xAxis: { type: 'category', data: normMonths, axisLabel: { fontSize: 11, color: '#cbd5e1' } },
+        grid: { left: 16, right: 28, top: 34, bottom: 28, containLabel: true },
+        xAxis: { type: 'category', data: normMonths, axisLabel: { fontSize: 12, color: '#cbd5e1' } },
         yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
         series: [{
           name: '人均绝对归一值',
           type: 'line',
           smooth: true,
           data: normMonths.map(m => normObj[m]),
-          lineStyle: { width: 2.6, color: '#f472b6' },
+          lineStyle: { width: 2.8, color: '#f472b6' },
           itemStyle: { color: '#f472b6' },
           areaStyle: { opacity: 0.12 },
-          label: { show: true, position: 'top', fontSize: 11, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
+          label: { show: true, position: 'top', fontSize: 12, color: '#e2e8f0', formatter: p => fmtNum(p.value) }
         }]
       }, true);
 
@@ -1051,22 +1061,19 @@
       // ===== 9. 核算原则表 =====
       renderRulesCard(data);
 
-      // ===== 台账看板（图2-图4布局） =====
-      // 临时
+      // ===== 台账看板（顶部表格与柱图等高 255px） =====
       renderGradeTable('table-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C'], false);
-      renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C'], 280);
+      renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C'], 255);
       renderPersonGradeFull('chart-temp-person', data.temp?.person_grade, ['S', 'A', 'B', 'C']);
       renderWorkDistFull('chart-temp-dist', data.temp?.work_dist, '个人总和');
 
-      // 周期
       renderGradeTable('table-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D'], true);
-      renderGroupGradeGrouped('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D'], 280);
+      renderGroupGradeGrouped('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D'], 255);
       renderPersonGradeFull('chart-cycle-person', data.cycle?.person_grade, ['S', 'A', 'B', 'C', 'D']);
       renderWorkDistFull('chart-cycle-dist', data.cycle?.work_dist, '个人总和');
 
-      // 高频
       renderHfGroupTable('table-hf-group', data.hf?.group_score);
-      renderHfGroupGrouped('chart-hf-group', data.hf?.group_score, 280);
+      renderHfGroupGrouped('chart-hf-group', data.hf?.group_score, 255);
       renderHfPersonFull('chart-hf-person', data.hf?.person_score);
 
       // ===== 集团需求 =====
@@ -1293,12 +1300,14 @@
       `;
 
       box.innerHTML = `
-        <table class="grade-table">
-          <thead>
-            <tr>${headerCols.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
+        <div class="grade-table-wrap">
+          <table class="grade-table">
+            <thead>
+              <tr>${headerCols.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
         ${summaryHtml}
       `;
     }
@@ -1339,22 +1348,24 @@
       `;
 
       box.innerHTML = `
-        <table class="grade-table">
-          <thead>
-            <tr>
-              <th>小组名称</th>
-              ${scoreKeys.map((k, i) => `<th title="${escapeHtml(k)}">${escapeHtml(shortKeys[i])}</th>`).join('')}
-              <th>小组总分</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
+        <div class="grade-table-wrap">
+          <table class="grade-table">
+            <thead>
+              <tr>
+                <th>小组名称</th>
+                ${scoreKeys.map((k, i) => `<th title="${escapeHtml(k)}">${escapeHtml(shortKeys[i])}</th>`).join('')}
+                <th>小组总分</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
         ${summaryHtml}
       `;
     }
 
-    // 台账顶部右侧：小组分组柱状图
-    function renderGroupGradeGrouped(id, list, grades, height = 280) {
+    // 台账顶部右侧：小组分组柱状图（与左侧表格等高 255px）
+    function renderGroupGradeGrouped(id, list, grades, height = 255) {
       const el = document.getElementById(id);
       if (!el) return;
       el.style.height = height + 'px';
@@ -1365,7 +1376,7 @@
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis'),
         legend: { top: 0, itemWidth: 12, itemHeight: 9, textStyle: { color: '#cbd5e1', fontSize: 11 } },
-        grid: { left: 8, right: 14, top: 38, bottom: 20, containLabel: true },
+        grid: { left: 10, right: 14, top: 34, bottom: 18, containLabel: true },
         xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         series: grades.map((g, i) => ({
@@ -1377,7 +1388,7 @@
           label: {
             show: true,
             position: 'top',
-            fontSize: isFive ? 9 : 10,
+            fontSize: isFive ? 8.5 : 9.5,
             color: '#e2e8f0',
             rotate: isFive ? 45 : 30,
             distance: 2,
@@ -1388,7 +1399,7 @@
     }
 
     // 高频顶部右侧：小组分组柱状图
-    function renderHfGroupGrouped(id, list, height = 280) {
+    function renderHfGroupGrouped(id, list, height = 255) {
       const el = document.getElementById(id);
       if (!el) return;
       el.style.height = height + 'px';
@@ -1404,7 +1415,7 @@
         label: {
           show: true,
           position: 'top',
-          fontSize: 8,
+          fontSize: 7.5,
           color: '#e2e8f0',
           rotate: 45,
           formatter: p => p.value ? fmtNum(p.value) : ''
@@ -1423,7 +1434,7 @@
           position: 'top',
           color: '#f87171',
           fontWeight: 'bold',
-          fontSize: 10.5,
+          fontSize: 10,
           formatter: p => fmtNum(arr[p.dataIndex]?.total || p.value)
         }
       });
@@ -1439,19 +1450,19 @@
             .join('<br/>');
           return `${row.name || ''}（小组总分 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
-        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 11 }, data: scoreKeys },
-        grid: { left: 10, right: 16, top: 44, bottom: 22, containLabel: true },
+        legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10.5 }, data: scoreKeys },
+        grid: { left: 10, right: 16, top: 40, bottom: 18, containLabel: true },
         xAxis: { type: 'category', data: arr.map(x => x.name), axisLabel: { color: '#cbd5e1', fontSize: 11, interval: 0 } },
         yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         series
       }, true);
     }
 
-    // 个人等级分布：完整展开（供下方左右两列/通栏）
+    // 个人等级分布：完整展开
     function renderPersonGradeFull(id, list, grades) {
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const colors = ['#818cf8', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
-      const chart = setDynamicHeight(id, arr.length, 26, 66, 360);
+      const chart = setDynamicHeight(id, arr.length, 25, 66, 340);
       chart.setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis', params => {
@@ -1462,18 +1473,18 @@
           return `${row.name || ''}（总和 ${fmtNum(row.total)}）<br/>${lines}`;
         }),
         legend: { top: 0, textStyle: { color: '#cbd5e1', fontSize: 11 } },
-        grid: { left: 8, right: 46, top: 34, bottom: 10, containLabel: true },
+        grid: { left: 8, right: 44, top: 32, bottom: 8, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: {
           type: 'category',
           data: arr.map(x => x.name).reverse(),
-          axisLabel: { fontSize: 10.5, color: '#cbd5e1', width: 62, overflow: 'truncate', ellipsis: '…' }
+          axisLabel: { fontSize: 10.5, color: '#cbd5e1', width: 60, overflow: 'truncate', ellipsis: '…' }
         },
         series: grades.map((g, i) => ({
           name: g,
           type: 'bar',
           stack: 'total',
-          barMaxWidth: 18,
+          barMaxWidth: 17,
           data: arr.map(x => x[g] || 0).reverse(),
           itemStyle: { color: colors[i % colors.length] },
           label: i === grades.length - 1 ? {
@@ -1499,7 +1510,7 @@
         return;
       }
       const keys = Object.keys(arr[0]).filter(k => k !== 'group' && k !== 'member' && k !== totalKey);
-      const chart = setDynamicHeight(id, arr.length, 26, 76, 360);
+      const chart = setDynamicHeight(id, arr.length, 25, 76, 340);
       chart.setOption({
         backgroundColor: 'transparent',
         tooltip: makeTooltip('axis', params => {
@@ -1511,18 +1522,18 @@
           return `${row.member || ''}（合计 ${fmtNum(row[totalKey])}）<br/>${lines}`;
         }),
         legend: { top: 0, type: 'scroll', textStyle: { color: '#cbd5e1', fontSize: 10.5 } },
-        grid: { left: 8, right: 46, top: 40, bottom: 10, containLabel: true },
+        grid: { left: 8, right: 44, top: 38, bottom: 8, containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 }, splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
         yAxis: {
           type: 'category',
           data: arr.map(x => x.member).reverse(),
-          axisLabel: { fontSize: 10.5, color: '#cbd5e1', width: 62, overflow: 'truncate', ellipsis: '…' }
+          axisLabel: { fontSize: 10.5, color: '#cbd5e1', width: 60, overflow: 'truncate', ellipsis: '…' }
         },
         series: keys.map((k, i) => ({
           name: k,
           type: 'bar',
           stack: 'total',
-          barMaxWidth: 18,
+          barMaxWidth: 17,
           data: arr.map(x => x[k] || 0).reverse(),
           label: i === keys.length - 1 ? {
             show: true,
@@ -1544,12 +1555,12 @@
       const arr = [...(list || [])].sort((a, b) => (b.total || 0) - (a.total || 0));
       const scoreKeys = Array.from(new Set(arr.flatMap(x => Object.keys(x.scores || {}))));
       const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#ec4899', '#84cc16'];
-      const chart = setDynamicHeight(id, arr.length, 27, 72, 360);
+      const chart = setDynamicHeight(id, arr.length, 26, 72, 340);
       const series = scoreKeys.map((k, i) => ({
         name: k,
         type: 'bar',
         stack: 'total',
-        barMaxWidth: 20,
+        barMaxWidth: 19,
         data: arr.map(x => Number((x.scores || {})[k] || 0)).reverse(),
         itemStyle: { color: colors[i % colors.length] },
         label: { show: false }
