@@ -92,20 +92,23 @@ def parse_group_overall(rows, warnings):
     out = {
         "group_scores": [],
         "attendance": [],
+        "full_attendance": None,
         "person_scores": [],
         "mom_table": [],
+        "mom_total": None,
+        "mom_month_label": "本月/上月环比",
         "daily_demand": [],
         "monthly_trend": {"abs": {}, "norm": {}},
         "work_47": [],
     }
 
-    # 1. 小组综合得分：找含 小组名称 + 临时/周期/高频 的表头行
+    # 1. 小组综合得分
     hr = -1
     for r, row in enumerate(rows):
         vals = [clean_str(x) for x in row]
         if (
             any("小组名称" in v for v in vals)
-            and any(v.startswith("临时") or v == "临时" for v in vals)
+            and any(v == "临时" or v.startswith("临时") for v in vals)
             and any(v.startswith("周期") for v in vals)
             and any(v.startswith("高频") for v in vals)
             and not any("组员" in v for v in vals)
@@ -137,7 +140,7 @@ def parse_group_overall(rows, warnings):
                 "hf": hf_v,
             })
 
-    # 2. 小组出勤统计
+    # 2. 小组出勤统计（含全勤在岗人数）
     hr, c_type = -1, -1
     for r, row in enumerate(rows):
         for c, v in enumerate(row):
@@ -149,19 +152,37 @@ def parse_group_overall(rows, warnings):
     if hr >= 0:
         header = [clean_str(x) for x in rows[hr]]
         c_end = contiguous_end(header, c_type)
-        c_people = find_col_kw(header, ["人数"], start=c_type + 1, end=c_end)
-        c_days = find_col_kw(header, ["累计天数", "天数"], start=c_type + 1, end=c_end)
+        c_people = find_col_kw(header, ["人数"], start=c_type + 1, end=c_end + 1)
+        c_days = find_col_kw(header, ["累计天数", "天数"], start=c_type + 1, end=c_end + 1)
+        c_full = find_col_kw(header, ["全勤", "在岗"], start=c_type + 1, end=c_end + 2)
+        found_full = None
         for r in range(hr + 1, len(rows)):
             name = cell(rows, r, c_type)
+            # 合并单元格时全勤数可能在任意一行或合计行之前
+            if c_full >= 0:
+                fv = to_num(cell(rows, r, c_full))
+                if fv is not None:
+                    found_full = fv
             if not name:
                 break
             people = to_num(cell(rows, r, c_people)) if c_people >= 0 else None
             days = to_num(cell(rows, r, c_days)) if c_days >= 0 else None
-            if people is None and days is None:
-                continue
-            out["attendance"].append({"name": name, "people": people, "days": days})
+            if people is not None or days is not None:
+                out["attendance"].append({
+                    "name": name,
+                    "people": people,
+                    "days": days,
+                })
             if name == "合计":
                 break
+        if found_full is None and c_full >= 0:
+            # 兜底扫描全列
+            for r in range(hr + 1, len(rows)):
+                fv = to_num(cell(rows, r, c_full))
+                if fv is not None:
+                    found_full = fv
+                    break
+        out["full_attendance"] = found_full
 
     # 3. 个人综合得分
     hr = -1
@@ -204,7 +225,7 @@ def parse_group_overall(rows, warnings):
                 "total": total,
             })
 
-    # 4. 月份环比表（两行表头）
+    # 4. 月份环比表（两行表头 + 总计行）
     hr = -1
     for r in range(len(rows) - 1):
         vals = [clean_str(x) for x in rows[r]]
@@ -222,6 +243,18 @@ def parse_group_overall(rows, warnings):
             if any("组员" in v for v in vals) and "环比" in row_joined(rows, r + 1):
                 hr = r
                 break
+
+    # 提取动态月份标签，如 11月/10月
+    for rr in range(max(0, hr - 2) if hr >= 0 else 0, min(len(rows), (hr + 4) if hr >= 0 else len(rows))):
+        for v in rows[rr]:
+            s = clean_str(v)
+            m = re.search(r"(\d+\s*月\s*/\s*\d+\s*月)", s)
+            if m:
+                out["mom_month_label"] = m.group(1).replace(" ", "") + "环比"
+                break
+        if out["mom_month_label"] != "本月/上月环比":
+            break
+
     if hr >= 0:
         top = [clean_str(x) for x in rows[hr]]
         sub = [clean_str(x) for x in rows[hr + 1]]
@@ -240,7 +273,6 @@ def parse_group_overall(rows, warnings):
             c_end += 1
         c_remark = find_col_kw(comb, ["备注"], start=c_member + 1, end=c_end)
 
-        # 分值列
         score_cols = [c for c in range(c_member + 1, c_end + 1) if "分值" in comb[c] and "环比" not in comb[c]]
         temp_score = cycle_score = hf_score = -1
         for c in score_cols:
@@ -260,7 +292,6 @@ def parse_group_overall(rows, warnings):
         if len(score_cols) >= 3 and (temp_score < 0 or cycle_score < 0 or hf_score < 0):
             temp_score, cycle_score, hf_score = score_cols[0], score_cols[1], score_cols[2]
 
-        # 环比列
         mom_cols = [c for c in range(c_member + 1, c_end + 1) if "环比" in comb[c]]
         temp_mom = cycle_mom = hf_mom = -1
         for c in mom_cols:
@@ -283,12 +314,22 @@ def parse_group_overall(rows, warnings):
         last_group = ""
         for r in range(hr + 2, len(rows)):
             joined = row_joined(rows, r)
-            if "离散程度" in joined or "人均绝对得分" in joined or "人均绝对归一值" in joined:
+            if any(k in joined for k in ("离散程度", "人均绝对得分", "人均绝对归一值")):
                 break
             group = cell(rows, r, c_group)
             member = cell(rows, r, c_member)
+
             if "总计" in group or "总计" in member:
+                out["mom_total"] = {
+                    "temp_score": to_num(cell(rows, r, temp_score)) if temp_score >= 0 else None,
+                    "temp_mom": to_num(cell(rows, r, temp_mom)) if temp_mom >= 0 else None,
+                    "cycle_score": to_num(cell(rows, r, cycle_score)) if cycle_score >= 0 else None,
+                    "cycle_mom": to_num(cell(rows, r, cycle_mom)) if cycle_mom >= 0 else None,
+                    "hf_score": to_num(cell(rows, r, hf_score)) if hf_score >= 0 else None,
+                    "hf_mom": to_num(cell(rows, r, hf_mom)) if hf_mom >= 0 else None,
+                }
                 break
+
             if not member:
                 if started:
                     empty_streak += 1
@@ -311,9 +352,8 @@ def parse_group_overall(rows, warnings):
                 "note": cell(rows, r, c_remark) if c_remark >= 0 else "",
             })
 
-    # 5. 47项工作落地执行情况（左右两对列）
-    hr = -1
-    biz_cols = []
+    # 5. 47项工作落地执行情况
+    hr, biz_cols = -1, []
     for r, row in enumerate(rows):
         cols = [c for c, v in enumerate(row) if "业务名称" in clean_str(v)]
         if cols and any(
@@ -347,7 +387,7 @@ def parse_group_overall(rows, warnings):
                 if empty_streak >= 2:
                     break
 
-    # 6. 需求离散程度（按日期/条数找表头）
+    # 6. 需求离散程度
     hr, c_date, c_cnt = -1, -1, -1
     for r, row in enumerate(rows):
         vals = [clean_str(x) for x in row]
@@ -367,7 +407,7 @@ def parse_group_overall(rows, warnings):
             d_str = d[:10] if len(d) >= 10 else d
             out["daily_demand"].append({"date": d_str, "count": cnt})
 
-    # 7. 月度走势：人均绝对得分 / 人均绝对归一值
+    # 7. 月度走势
     for key, label in (("abs", "人均绝对得分"), ("norm", "人均绝对归一值")):
         r0, c0 = -1, -1
         for r, row in enumerate(rows):
@@ -469,10 +509,7 @@ def parse_work_dist(rows):
     header = [clean_str(x) for x in rows[hr]]
     c_end = contiguous_end(header, c_group)
     total_col = find_col_kw(header, ["个人总和", "总和", "合计"], start=c_member + 1, end=c_end)
-    work_cols = [
-        c for c in range(c_member + 1, c_end + 1)
-        if c != total_col and header[c]
-    ]
+    work_cols = [c for c in range(c_member + 1, c_end + 1) if c != total_col and header[c]]
     last_group = ""
     started = False
     empty_streak = 0
@@ -546,9 +583,7 @@ def parse_hf_block(rows, name_col_name, label, warnings):
         if c == c_total:
             continue
         h = header[c]
-        if not h:
-            continue
-        if any(ex in h for ex in ("备注", "说明", "序号")):
+        if not h or any(ex in h for ex in ("备注", "说明", "序号")):
             continue
         score_cols.append((c, h))
 
@@ -600,7 +635,6 @@ def parse_group(rows):
         "content_type": [],
     }
 
-    # 1. 需求来源类型分析
     hr, c_name = -1, -1
     for r, row in enumerate(rows):
         vals = [clean_str(x) for x in row]
@@ -629,7 +663,6 @@ def parse_group(rows):
                 "summary": cell(rows, r, c_sum) if c_sum >= 0 else "",
             })
 
-    # 2. 需求方需求量分析（动态类别列）
     hr, c_name, c_total = -1, -1, -1
     for r, row in enumerate(rows):
         vals = [clean_str(x) for x in row]
@@ -677,7 +710,6 @@ def parse_group(rows):
             item["whitelist"] = pick(["白名单"])
             out["requester"].append(item)
 
-    # 3. 需求内容占比
     hr, c_name = -1, -1
     for r, row in enumerate(rows):
         vals = [clean_str(x) for x in row]
@@ -700,7 +732,6 @@ def parse_group(rows):
                 "count": to_num(cell(rows, r, c_cnt)) if c_cnt >= 0 else None,
             })
 
-    # 4. 应急响应类型分析
     hr, c_name = -1, -1
     for r, row in enumerate(rows):
         vals = [clean_str(x) for x in row]
@@ -733,50 +764,18 @@ def main():
     if SAMPLE_EXCEL.exists():
         xls = pd.ExcelFile(SAMPLE_EXCEL)
         sheet_names = xls.sheet_names
-        required_sheets = ["小组整体工作情况", "临时", "周期", "高频", "集团"]
-        for s in required_sheets:
+        for s in ["小组整体工作情况", "临时", "周期", "高频", "集团"]:
             if s not in sheet_names:
                 warnings.append(f"缺少工作表「{s}」，请检查 Sheet 名是否被修改")
 
         def get_rows(name):
             return parse_sheet_rows(xls, name) if name in sheet_names else []
 
-        overview = {
-            "group_scores": [], "attendance": [], "person_scores": [],
-            "mom_table": [], "daily_demand": [],
-            "monthly_trend": {"abs": {}, "norm": {}}, "work_47": [],
-        }
-        try:
-            overview = parse_group_overall(get_rows("小组整体工作情况"), warnings)
-        except Exception as e:
-            warnings.append(f"解析「小组整体工作情况」异常：{e}")
-
-        temp = {"group_grade": [], "person_grade": [], "work_dist": []}
-        try:
-            temp = parse_temp(get_rows("临时"))
-        except Exception as e:
-            warnings.append(f"解析「临时」异常：{e}")
-
-        cycle = {"group_grade": [], "person_grade": [], "work_dist": []}
-        try:
-            cycle = parse_cycle(get_rows("周期"))
-        except Exception as e:
-            warnings.append(f"解析「周期」异常：{e}")
-
-        hf = {"group_score": [], "person_score": []}
-        try:
-            hf = parse_hf(get_rows("高频"), warnings)
-        except Exception as e:
-            warnings.append(f"解析「高频」异常：{e}")
-
-        group = {
-            "source_type": [], "requester": [], "requester_categories": [],
-            "content_ratio": [], "content_type": [],
-        }
-        try:
-            group = parse_group(get_rows("集团"))
-        except Exception as e:
-            warnings.append(f"解析「集团」异常：{e}")
+        overview = parse_group_overall(get_rows("小组整体工作情况"), warnings)
+        temp = parse_temp(get_rows("临时"))
+        cycle = parse_cycle(get_rows("周期"))
+        hf = parse_hf(get_rows("高频"), warnings)
+        group = parse_group(get_rows("集团"))
 
         checks = [
             ("小组综合得分", overview.get("group_scores")),
@@ -802,9 +801,7 @@ def main():
         ]
         for label, val in checks:
             if not val:
-                warnings.append(
-                    f"未识别到「{label}」，请检查子表标题/表头关键词是否改名，或与相邻表之间是否缺少空列分隔"
-                )
+                warnings.append(f"未识别到「{label}」，请检查标题/表头关键词或表间空列分隔")
 
         beijing_now = datetime.now(timezone.utc) + timedelta(hours=8)
         data = {
