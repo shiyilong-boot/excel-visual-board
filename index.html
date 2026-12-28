@@ -114,7 +114,7 @@
 
     /* 图2第一页：左窄列、中宽列、右中列 */
     .page-one {
-      grid-template-columns: minmax(270px, 1.02fr) minmax(430px, 1.85fr) minmax(290px, 1.18fr);
+      grid-template-columns: minmax(260px, 1fr) minmax(430px, 1.62fr) minmax(260px, 1fr);
     }
     .col-box {
       display: flex;
@@ -124,15 +124,16 @@
       min-height: 0;
       height: 100%;
     }
-    .col-left .card-attendance { flex: 0 0 36%; min-height: 0; }
+    /* 左列：出勤矮，47项高 */
+    .col-left .card-attendance { flex: 0 0 34%; min-height: 0; }
     .col-left .card-work47 { flex: 1; min-height: 0; }
 
     /* 中列：人均绝对得分、人均绝对归一值各占 50% */
     .col-center .card-abs { flex: 1 1 0; min-height: 0; }
     .col-center .card-norm { flex: 1 1 0; min-height: 0; }
 
-    /* 右列：上小组综合得分（矮），下个人综合得分（高） */
-    .col-right .card-group-score { flex: 0 0 31%; min-height: 0; }
+    /* 右列：小组综合得分矮，个人综合得分高 */
+    .col-right .card-group-score { flex: 0 0 27%; min-height: 0; }
     .col-right .card-person-score { flex: 1; min-height: 0; }
 
     /* 图2第二页：左宽列上表格+下离散，右侧通高核算原则 */
