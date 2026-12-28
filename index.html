@@ -1412,7 +1412,7 @@
         series: grades.map((g, i) => ({
           name: g,
           type: 'bar',
-          barMaxWidth: isFive ? 14 : 22,
+          barMaxWidth: isFive ? 22 : 23,
           data: arr.map(x => x[g] || 0),
           itemStyle: { color: colors[i % colors.length] },
           label: {
@@ -1440,7 +1440,7 @@
       const series = scoreKeys.map((k, i) => ({
         name: k,
         type: 'bar',
-        barMaxWidth: 14,
+        barMaxWidth: 24,
         data: arr.map(x => Number((x.scores || {})[k] || 0)),
         itemStyle: { color: colors[i % colors.length] },
         label: {
