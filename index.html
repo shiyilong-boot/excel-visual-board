@@ -102,7 +102,7 @@
     .chart-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
     .chart-scroll::-webkit-scrollbar-track { background: #0f172a; }
 
-    /* ========== 总览：参考图2-图6（左窄右宽双列 + 底部通栏） ========== */
+    /* ========== 总览：左窄右宽双列 + 底部通栏 ========== */
     .overview-columns {
       display: flex;
       align-items: flex-start;
@@ -158,14 +158,13 @@
       padding-right: 0;
     }
 
-    /* 底部通栏：月份环比表 → 需求离散程度 */
+    /* 底部通栏：月份环比表（离散程度已移至集团需求） */
     .overview-full {
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
     .overview-full .card-mom { height: 760px; }
-    .overview-full .card-dispersion { height: 560px; }
 
     /* 出勤小徽章 */
     .att-badge-row {
@@ -518,6 +517,21 @@
     .group-card .chart { min-height: 360px; }
     #chart-source-type { height: 380px; }
 
+    /* 集团需求底部通栏：需求离散程度折线图 */
+    .group-full-wrap {
+      margin-top: 14px;
+    }
+    .group-card-full {
+      height: 440px;
+    }
+    .group-card-full .chart-scroll {
+      flex: 1;
+      min-height: 0;
+    }
+    .group-card-full .chart {
+      min-height: 370px;
+    }
+
     @media (max-width: 1200px) {
       main { max-width: 1620px; padding: 10px 16px 30px; }
       .overview-columns { flex-direction: column; }
@@ -530,13 +544,13 @@
       .overview-columns .card-norm { height: 340px; }
       .overview-columns .card-person-score .chart-scroll { overflow-x: auto; }
       .overview-full .card-mom { height: 560px; }
-      .overview-full .card-dispersion { height: 440px; }
       .top-split { grid-template-columns: 1fr; height: auto; }
       .top-table-box { height: auto; }
       .top-split .chart-box { height: 260px; }
       .ledger-bottom-two { grid-template-columns: 1fr; }
       .group-grid { grid-template-columns: 1fr; }
       .group-card { height: auto; min-height: 380px; }
+      .group-card-full { height: 380px; }
     }
   </style>
 </head>
@@ -559,10 +573,10 @@
   <main>
     <div id="warning-banner" class="warning-banner"></div>
 
-    <!-- ================= 总览（按图2-图6：左窄右宽双列 + 底部通栏） ================= -->
+    <!-- ================= 总览（左窄右宽双列 + 底部月份环比通栏） ================= -->
     <section id="tab-overview" class="section active">
       <div class="overview-columns">
-        <!-- 左窄列：出勤 → 47项 → 小组综合得分 → 月度积分核算原则 -->
+        <!-- 左窄列 -->
         <div class="overview-col overview-col-left">
           <div class="card card-attendance">
             <h2>小组出勤统计图表</h2>
@@ -592,7 +606,7 @@
           </div>
         </div>
 
-        <!-- 右宽列：人均绝对得分 → 人均绝对归一值 → 个人综合得分 -->
+        <!-- 右宽列 -->
         <div class="overview-col overview-col-right">
           <div class="card card-abs">
             <h2>人均绝对得分图表</h2>
@@ -617,18 +631,11 @@
         </div>
       </div>
 
-      <!-- 通栏：月份环比原表 → 需求离散程度 -->
+      <!-- 通栏：月份环比原表 -->
       <div class="overview-full">
         <div class="card card-mom">
           <h2>月份环比工作情况图表</h2>
           <div class="mom-table-wrap" id="mom-table-wrap"></div>
-        </div>
-
-        <div class="card card-dispersion">
-          <h2>需求离散程度图表</h2>
-          <div class="chart-scroll">
-            <div id="chart-daily-demand" class="chart" style="height:100%; min-height:420px;"></div>
-          </div>
         </div>
       </div>
     </section>
@@ -728,7 +735,7 @@
       </div>
     </section>
 
-    <!-- ================= 集团需求 ================= -->
+    <!-- ================= 集团需求（上 2×2 + 底部需求离散程度折线图） ================= -->
     <section id="tab-group" class="section">
       <div class="group-grid">
         <div class="card group-card">
@@ -746,6 +753,15 @@
         <div class="card group-card">
           <h2>应急响应类型分析</h2>
           <div class="chart-scroll"><div id="chart-content-type" class="chart"></div></div>
+        </div>
+      </div>
+
+      <div class="group-full-wrap">
+        <div class="card group-card-full">
+          <h2>需求离散程度图表（每日需求条数折线图）</h2>
+          <div class="chart-scroll">
+            <div id="chart-daily-demand" class="chart"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1053,25 +1069,47 @@
       // ===== 7. 月份环比原表 =====
       renderMomTable(data);
 
-      // ===== 8. 需求离散程度 =====
+      // ===== 8. 需求离散程度（已移至集团需求底部，改为折线图） =====
       const dd = ov.daily_demand || [];
       initChart('chart-daily-demand').setOption({
         backgroundColor: 'transparent',
-        tooltip: makeTooltip('axis'),
-        grid: { left: 12, right: 18, top: 28, bottom: 48, containLabel: true },
+        tooltip: makeTooltip('axis', params => {
+          if (!params.length) return '';
+          const p = params[0];
+          return `<b>${p.axisValue}</b><br/>${p.marker}需求条数：${fmtNum(p.value)} 条`;
+        }),
+        grid: { left: 14, right: 26, top: 36, bottom: 48, containLabel: true },
         xAxis: {
           type: 'category',
+          boundaryGap: false,
           data: dd.map(x => (x.date || '').slice(5)),
-          axisLabel: { rotate: 35, fontSize: 11, color: '#e2e8f0' }
+          axisLabel: { rotate: 35, fontSize: 11.5, color: '#e2e8f0' }
         },
-        yAxis: { type: 'value', axisLabel: { fontSize: 11, color: '#cbd5e1' }, splitLine: { lineStyle: { type: 'dashed', color: '#334155' } } },
-        series: [{
+        yAxis: {
+          type: 'value',
           name: '条数',
-          type: 'bar',
-          barMaxWidth: 16,
+          nameTextStyle: { color: '#cbd5e1', fontSize: 12 },
+          axisLabel: { fontSize: 11.5, color: '#cbd5e1' },
+          splitLine: { lineStyle: { type: 'dashed', color: '#334155' } }
+        },
+        series: [{
+          name: '需求条数',
+          type: 'line',
+          smooth: true,
+          symbol: 'circle',
+          symbolSize: 7,
           data: dd.map(x => x.count),
-          itemStyle: { color: '#3b82f6' },
-          label: { show: true, position: 'top', fontSize: 10.5, fontWeight: 600, color: '#f8fafc', formatter: p => fmtNum(p.value) }
+          lineStyle: { width: 3, color: '#38bdf8' },
+          itemStyle: { color: '#38bdf8', borderWidth: 1.5, borderColor: '#0b1220' },
+          areaStyle: { opacity: 0.14, color: '#38bdf8' },
+          label: {
+            show: true,
+            position: 'top',
+            fontSize: 11,
+            fontWeight: 600,
+            color: '#f8fafc',
+            formatter: p => fmtNum(p.value)
+          }
         }]
       }, true);
 
