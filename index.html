@@ -102,7 +102,7 @@
     .chart-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
     .chart-scroll::-webkit-scrollbar-track { background: #0f172a; }
 
-    /* ========== 总览：1080p 两页排版 ========== */
+    /* ========== 总览：1080p 两页排版（保持原样） ========== */
     .overview-page {
       display: grid;
       gap: 12px;
@@ -132,7 +132,6 @@
     .col-right .card-group-score { flex: 0 0 31%; min-height: 0; }
     .col-right .card-person-score { flex: 1; min-height: 0; }
 
-    /* 第二页 */
     .page-two {
       grid-template-columns: minmax(0, 3.35fr) minmax(280px, 1fr);
       grid-template-rows: 1.02fr 0.98fr;
@@ -142,7 +141,6 @@
     .card-dispersion { grid-column: 1; grid-row: 2; }
     .card-rules { grid-column: 2; grid-row: 1 / span 2; }
 
-    /* 出勤小徽章 */
     .att-badge-row {
       display: flex;
       flex-wrap: wrap;
@@ -164,7 +162,6 @@
       color: #a7f3d0;
     }
 
-    /* ========== 月份环比原表 ========== */
     .mom-table-wrap {
       flex: 1;
       min-height: 0;
@@ -212,7 +209,6 @@
       color: #f8fafc;
     }
 
-    /* ========== 月度积分核算原则表 ========== */
     .rules-wrap {
       flex: 1;
       min-height: 0;
@@ -342,7 +338,7 @@
     }
     .block-title { font-size: 17px; font-weight: 700; color: #f8fafc; margin: 0; }
 
-    /* 顶部通栏：左表+右柱图，严格等高 280px */
+    /* 顶部通栏：左表+右柱图，严格等高 255px */
     .ledger-top-card {
       width: 100%;
       background: #142036;
@@ -373,16 +369,17 @@
       grid-template-columns: minmax(360px, 1.08fr) minmax(430px, 1.22fr);
       gap: 16px;
       align-items: stretch;
-      height: 280px;
+      height: 255px;
     }
     .top-table-box {
-      height: 280px;
       display: flex;
       flex-direction: column;
+      justify-content: stretch;
+      height: 255px;
       min-width: 0;
     }
     .top-split .chart-box {
-      height: 280px;
+      height: 255px;
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -390,10 +387,9 @@
     .top-split .chart-box .chart {
       flex: 1;
       width: 100%;
-      min-height: 260px;
+      min-height: 235px;
     }
 
-    /* 下方两列（个人等级 + 工作分布），全部展开无滚动条 */
     .ledger-bottom-two {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -430,7 +426,7 @@
       background: var(--accent);
     }
 
-    /* 台账表格：撑满 280px，与右侧柱图等高 */
+    /* 台账表格：撑满 255px，行高均分，与右侧柱图等高 */
     .grade-table-wrap {
       width: 100%;
       height: 100%;
@@ -438,29 +434,29 @@
       overflow-y: hidden;
       scrollbar-width: none;
       -ms-overflow-style: none;
+      display: flex;
+      align-items: stretch;
     }
     .grade-table-wrap::-webkit-scrollbar { display: none; }
     .grade-table {
       width: 100%;
       height: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 12.5px;
       color: #e2e8f0;
-      table-layout: auto;
     }
     .grade-table th, .grade-table td {
       border: 1px solid #2f4263;
-      padding: 8px 10px;
+      padding: 6px 8px;
       text-align: center;
-      white-space: nowrap;
       vertical-align: middle;
+      white-space: nowrap;
     }
     .grade-table th {
       background: #1b2c4b;
       color: #cbd5e1;
       font-weight: 600;
       font-size: 12px;
-      height: 40px;
     }
     .grade-table td.group-name {
       font-weight: 700;
@@ -510,7 +506,7 @@
       .col-right .card-person-score { height: 340px; flex: none; }
       .page-two .card { height: 340px; }
       .top-split { grid-template-columns: 1fr; height: auto; }
-      .top-table-box { height: 260px; }
+      .top-table-box { height: auto; }
       .top-split .chart-box { height: 260px; }
       .ledger-bottom-two { grid-template-columns: 1fr; }
       .group-grid { grid-template-columns: 1fr; }
@@ -537,7 +533,7 @@
   <main>
     <div id="warning-banner" class="warning-banner"></div>
 
-    <!-- ================= 总览 ================= -->
+    <!-- ================= 总览（保持不变） ================= -->
     <section id="tab-overview" class="section active">
       <div class="overview-page page-one">
         <div class="col-box col-left">
@@ -1045,19 +1041,19 @@
       // ===== 9. 核算原则表 =====
       renderRulesCard(data);
 
-      // ===== 台账看板（顶部表格与柱图等高 280px） =====
+      // ===== 台账看板（顶部表格与柱图等高 255px） =====
       renderGradeTable('table-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C'], false);
-      renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C'], 280);
+      renderGroupGradeGrouped('chart-temp-group', data.temp?.group_grade, ['S', 'A', 'B', 'C'], 255);
       renderPersonGradeFull('chart-temp-person', data.temp?.person_grade, ['S', 'A', 'B', 'C']);
       renderWorkDistFull('chart-temp-dist', data.temp?.work_dist, '个人总和');
 
       renderGradeTable('table-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D'], true);
-      renderGroupGradeGrouped('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D'], 280);
+      renderGroupGradeGrouped('chart-cycle-group', data.cycle?.group_grade, ['S', 'A', 'B', 'C', 'D'], 255);
       renderPersonGradeFull('chart-cycle-person', data.cycle?.person_grade, ['S', 'A', 'B', 'C', 'D']);
       renderWorkDistFull('chart-cycle-dist', data.cycle?.work_dist, '个人总和');
 
       renderHfGroupTable('table-hf-group', data.hf?.group_score);
-      renderHfGroupGrouped('chart-hf-group', data.hf?.group_score, 280);
+      renderHfGroupGrouped('chart-hf-group', data.hf?.group_score, 255);
       renderHfPersonFull('chart-hf-person', data.hf?.person_score);
 
       // ===== 集团需求 =====
@@ -1235,7 +1231,7 @@
       }, true);
     }
 
-    // 台账顶部：小组等级分布表格（无多余摘要，表格撑满高度）
+    // 台账顶部：小组等级分布表格（撑满 255px，与右侧柱状图等高，无多余摘要行）
     function renderGradeTable(containerId, list, grades, hasTotalValue) {
       const box = document.getElementById(containerId);
       if (!box) return;
@@ -1279,7 +1275,7 @@
       `;
     }
 
-    // 高频顶部：小组得分动态表格（无多余摘要，表格撑满高度）
+    // 高频顶部：小组得分动态表格（撑满 255px，与右侧柱状图等高，无多余摘要行）
     function renderHfGroupTable(containerId, list) {
       const box = document.getElementById(containerId);
       if (!box) return;
@@ -1321,8 +1317,8 @@
       `;
     }
 
-    // 台账顶部右侧：小组分组柱状图（与左侧表格等高 280px）
-    function renderGroupGradeGrouped(id, list, grades, height = 280) {
+    // 台账顶部右侧：小组分组柱状图（与左侧表格等高 255px）
+    function renderGroupGradeGrouped(id, list, grades, height = 255) {
       const el = document.getElementById(id);
       if (!el) return;
       el.style.height = height + 'px';
@@ -1356,7 +1352,7 @@
     }
 
     // 高频顶部右侧：小组分组柱状图
-    function renderHfGroupGrouped(id, list, height = 280) {
+    function renderHfGroupGrouped(id, list, height = 255) {
       const el = document.getElementById(id);
       if (!el) return;
       el.style.height = height + 'px';
