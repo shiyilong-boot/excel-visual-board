@@ -897,93 +897,68 @@
 
       const ov = data.overview || {};
 
-      // ===== 1. 小组出勤统计（替换为图2分组柱状图：人数 + 累计天数 + 全勤参考线） =====
+      // ===== 1. 小组出勤统计（恢复图2环形占比图） =====
       const attAll = ov.attendance || [];
-      const attItems = attAll.filter(x => x.name && x.name !== '合计' && (x.days !== null || x.people !== null));
+      // 过滤掉“合计”和“工作日”，只画休假类型（调休/年休/病假等）
+      const attItems = attAll.filter(
+        x => x.name && x.name !== '合计' && !x.name.includes('工作日') && (Number(x.days) > 0 || Number(x.people) > 0)
+      );
       const attTotal = attAll.find(x => x.name === '合计') || {};
+      const sumDays = attTotal.days != null
+        ? Number(attTotal.days)
+        : attItems.reduce((s, x) => s + Number(x.days || 0), 0);
+      const sumPeople = attTotal.people != null
+        ? Number(attTotal.people)
+        : attItems.reduce((s, x) => s + Number(x.people || 0), 0);
+      const workdayItem = attAll.find(x => x.name && x.name.includes('工作日'));
       const fullAtt = ov.full_attendance;
 
       const badgeBox = document.getElementById('att-badges');
       const badges = [];
-      if (attTotal.people !== undefined && attTotal.people !== null) {
-        badges.push(`<span class="att-badge">休假合计：${fmtNum(attTotal.people)}人 / ${fmtNum(attTotal.days)}天</span>`);
+      badges.push(`<span class="att-badge">休假合计：${fmtNum(sumPeople)}人 / ${fmtNum(sumDays)}天</span>`);
+      if (workdayItem && workdayItem.people != null) {
+        badges.push(`<span class="att-badge">工作日：${fmtNum(workdayItem.people)}人 / ${fmtNum(workdayItem.days)}天</span>`);
       }
       if (fullAtt !== undefined && fullAtt !== null) {
         badges.push(`<span class="att-badge green">全勤在岗人数：${fmtNum(fullAtt)}人</span>`);
       }
       badgeBox.innerHTML = badges.join('');
 
-      const attSeries = [
-        {
-          name: '人数（人）',
-          type: 'bar',
-          barMaxWidth: 20,
-          data: attItems.map(x => Number(x.people || 0)),
-          itemStyle: { color: '#38bdf8' },
-          label: {
-            show: true,
-            position: 'top',
-            fontSize: 11,
-            fontWeight: 600,
-            color: '#f8fafc',
-            formatter: p => fmtNum(p.value)
-          }
-        },
-        {
-          name: '累计天数（天）',
-          type: 'bar',
-          barMaxWidth: 20,
-          data: attItems.map(x => Number(x.days || 0)),
-          itemStyle: { color: '#f59e0b' },
-          label: {
-            show: true,
-            position: 'top',
-            fontSize: 11,
-            fontWeight: 600,
-            color: '#f8fafc',
-            formatter: p => fmtNum(p.value)
-          }
-        }
-      ];
-
-      if (fullAtt !== undefined && fullAtt !== null) {
-        attSeries[0].markLine = {
-          silent: true,
-          symbol: 'none',
-          lineStyle: { color: '#10b981', type: 'dashed', width: 1.8 },
-          label: {
-            formatter: `全勤在岗 ${fmtNum(fullAtt)}人`,
-            color: '#34d399',
-            fontSize: 11,
-            fontWeight: 600,
-            position: 'insideEndTop'
-          },
-          data: [{ yAxis: Number(fullAtt) }]
-        };
-      }
-
       initChart('chart-attendance').setOption({
         backgroundColor: 'transparent',
-        tooltip: makeTooltip('axis', params => {
-          if (!params.length) return '';
-          const name = params[0].axisValue;
-          const lines = params.map(it => `${it.marker}${it.seriesName}：${fmtNum(it.value)}`).join('<br/>');
-          const fullLine = fullAtt !== undefined && fullAtt !== null ? `<br/>全勤在岗人数：${fmtNum(fullAtt)}人` : '';
-          return `<b>${escapeHtml(name)}</b><br/>${lines}${fullLine}`;
+        tooltip: makeTooltip('item', p => {
+          const row = attItems[p.dataIndex] || {};
+          const ratio = row.days && sumDays ? ((Number(row.days) / sumDays) * 100).toFixed(1) + '%' : '';
+          return `<b>${escapeHtml(p.name)}</b><br/>累计天数：${fmtNum(row.days)}天<br/>人数：${fmtNum(row.people)}人${ratio ? `<br/>占休假比：${ratio}` : ''}`;
         }),
-        legend: { top: 0, itemWidth: 12, itemHeight: 9, textStyle: { fontSize: 11.5, color: '#e2e8f0' } },
-        grid: { left: 12, right: 16, top: 36, bottom: 24, containLabel: true },
-        xAxis: {
-          type: 'category',
-          data: attItems.map(x => x.name),
-          axisLabel: { fontSize: 11.5, color: '#e2e8f0', interval: 0 }
+        legend: {
+          bottom: 0,
+          itemWidth: 11,
+          itemHeight: 11,
+          textStyle: { fontSize: 11.5, color: '#e2e8f0' }
         },
-        yAxis: {
-          type: 'value',
-          axisLabel: { fontSize: 11, color: '#cbd5e1' },
-          splitLine: { lineStyle: { type: 'dashed', color: '#334155' } }
+        title: {
+          text: `${fmtNum(sumDays)}天`,
+          subtext: `合计${fmtNum(sumPeople)}人`,
+          left: 'center',
+          top: '31%',
+          textStyle: { fontSize: 17, fontWeight: 700, color: '#f8fafc' },
+          subtextStyle: { fontSize: 11.5, color: '#94a3b8' }
         },
-        series: attSeries
+        series: [{
+          name: '小组出勤统计',
+          type: 'pie',
+          radius: ['42%', '68%'],
+          center: ['50%', '44%'],
+          data: attItems.map(x => ({ name: x.name, value: Number(x.days || 0) })),
+          label: {
+            show: true,
+            fontSize: 11,
+            fontWeight: 600,
+            color: '#f1f5f9',
+            formatter: p => `${p.name}\n${fmtNum(p.value)}天`
+          }
+        }]
       }, true);
 
       // ===== 2. 47项工作 =====
