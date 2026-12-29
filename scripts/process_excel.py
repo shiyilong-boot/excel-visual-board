@@ -140,48 +140,85 @@ def parse_group_overall(rows, warnings):
                 "hf": hf_v,
             })
 
-    # 2. 小组出勤统计（含全勤在岗人数）
-    hr, c_type = -1, -1
+    # 2. 小组出勤统计（兼容新版：人数 + 累计天数 + 占比，无“休假类型”/“合计”）
+    hr, c_people, c_days = -1, -1, -1
     for r, row in enumerate(rows):
-        for c, v in enumerate(row):
-            if "休假类型" in clean_str(v):
-                hr, c_type = r, c
-                break
-        if hr >= 0:
+        vals = [clean_str(x) for x in row]
+        if any("人数" in v for v in vals) and any(("累计天数" in v or "天数" in v) for v in vals):
+            hr = r
+            c_people = find_col_kw(vals, ["人数"])
+            c_days = find_col_kw(vals, ["累计天数", "天数"], start=c_people + 1)
             break
     if hr >= 0:
         header = [clean_str(x) for x in rows[hr]]
-        c_end = contiguous_end(header, c_type)
-        c_people = find_col_kw(header, ["人数"], start=c_type + 1, end=c_end + 1)
-        c_days = find_col_kw(header, ["累计天数", "天数"], start=c_type + 1, end=c_end + 1)
-        c_full = find_col_kw(header, ["全勤", "在岗"], start=c_type + 1, end=c_end + 2)
+        c_end = contiguous_end(header, max(0, c_people - 1))
+        c_type = -1
+        # 优先找“休假类型”，否则取“人数”左侧一列（如“小组出勤统计”）
+        for c in range(c_people - 1, -1, -1):
+            if "休假类型" in clean_str(header[c]):
+                c_type = c
+                break
+        if c_type < 0:
+            c_type = max(0, c_people - 1)
+        c_ratio = find_col_kw(header, ["占比", "比例"], start=c_days + 1, end=c_end + 2)
+        c_full = find_col_kw(header, ["全勤", "在岗"], start=c_days + 1, end=c_end + 2)
+
+        temp_rows = []
+        total_row = None
         found_full = None
         for r in range(hr + 1, len(rows)):
             name = cell(rows, r, c_type)
-            # 合并单元格时全勤数可能在任意一行或合计行之前
+            if not name:
+                # 可能出勤表右侧就是空白，结束
+                break
+            if "个人综合得分" in name or "个人" == name:
+                break
+            people = to_num(cell(rows, r, c_people))
+            days = to_num(cell(rows, r, c_days))
+            ratio = to_num(cell(rows, r, c_ratio)) if c_ratio >= 0 else None
             if c_full >= 0:
                 fv = to_num(cell(rows, r, c_full))
                 if fv is not None:
                     found_full = fv
-            if not name:
-                break
-            people = to_num(cell(rows, r, c_people)) if c_people >= 0 else None
-            days = to_num(cell(rows, r, c_days)) if c_days >= 0 else None
-            if people is not None or days is not None:
-                out["attendance"].append({
+            if people is None and days is None:
+                continue
+            if name == "合计":
+                total_row = {
                     "name": name,
                     "people": people,
                     "days": days,
+                    "ratio": ratio,
+                }
+            else:
+                temp_rows.append({
+                    "name": name,
+                    "people": people,
+                    "days": days,
+                    "ratio": ratio,
                 })
-            if name == "合计":
-                break
-        if found_full is None and c_full >= 0:
-            # 兜底扫描全列
-            for r in range(hr + 1, len(rows)):
-                fv = to_num(cell(rows, r, c_full))
-                if fv is not None:
-                    found_full = fv
-                    break
+
+        # 计算休假合计（排除“工作日”）
+        leave_rows = [x for x in temp_rows if x["name"] != "工作日" and "工作" not in x["name"]]
+        if total_row is None and leave_rows:
+            sum_people = sum((x["people"] or 0) for x in leave_rows)
+            sum_days = sum((x["days"] or 0) for x in leave_rows)
+            total_row = {
+                "name": "合计",
+                "people": round(sum_people, 2),
+                "days": round(sum_days, 2),
+                "ratio": None,
+            }
+
+        # 如果有占比列且某些项无值，可按休假总天数补算
+        if total_row and total_row.get("days"):
+            total_days = total_row["days"]
+            for item in temp_rows:
+                if item.get("ratio") is None and item.get("days") is not None:
+                    item["ratio"] = round(item["days"] / total_days, 4)
+
+        out["attendance"] = temp_rows
+        if total_row:
+            out["attendance"].append(total_row)
         out["full_attendance"] = found_full
 
     # 3. 个人综合得分
@@ -225,7 +262,7 @@ def parse_group_overall(rows, warnings):
                 "total": total,
             })
 
-    # 4. 月份环比表（两行表头 + 总计行）
+    # 4. 月份环比表
     hr = -1
     for r in range(len(rows) - 1):
         vals = [clean_str(x) for x in rows[r]]
@@ -244,7 +281,6 @@ def parse_group_overall(rows, warnings):
                 hr = r
                 break
 
-    # 提取动态月份标签，如 11月/10月
     for rr in range(max(0, hr - 2) if hr >= 0 else 0, min(len(rows), (hr + 4) if hr >= 0 else len(rows))):
         for v in rows[rr]:
             s = clean_str(v)
